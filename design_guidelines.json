@@ -1,0 +1,180 @@
+{
+  "app_name": "NURSEDUTY PAYROLL PRO",
+  "personality": "7 Dark-First Utility",
+  "personality_one_liner": "A high-performance command center for nursing schedules and payroll data, prioritizing density, quick scanning, and absolute clarity.",
+  "color": {
+    "surface": "#000000",
+    "onSurface": "#FFFFFF",
+    "surfaceSecondary": "#141414",
+    "onSurfaceSecondary": "#F5F5F5",
+    "surfaceTertiary": "#262626",
+    "onSurfaceTertiary": "#E0E0E0",
+    "surfaceInverse": "#FFFFFF",
+    "onSurfaceInverse": "#000000",
+    "brand": "#2962FF",
+    "brandPrimary": "#2962FF",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#1A6E3A",
+    "onBrandSecondary": "#FFFFFF",
+    "brandTertiary": "#1E8E3E",
+    "onBrandTertiary": "#FFFFFF",
+    "success": "#1E8E3E",
+    "onSuccess": "#FFFFFF",
+    "warning": "#F9A826",
+    "onWarning": "#000000",
+    "error": "#E5342B",
+    "onError": "#FFFFFF",
+    "info": "#4A90E2",
+    "onInfo": "#FFFFFF",
+    "border": "#262626",
+    "borderStrong": "#404040",
+    "divider": "#1A1A1A",
+    
+    "duty_night": "#E5342B",
+    "duty_day": "#2962FF",
+    "duty_off_green": "#1E8E3E",
+    "duty_off_black": "#000000",
+    "duty_al": "#F9A826",
+    "duty_flight_green": "#1A6E3A",
+    "duty_flight_black": "#000000",
+
+    "light_surface": "#F5F5F5",
+    "light_onSurface": "#0A0A0A",
+    "light_surfaceSecondary": "#FFFFFF",
+    "light_onSurfaceSecondary": "#1A1A1A",
+    "light_surfaceTertiary": "#E0E0E0",
+    "light_onSurfaceTertiary": "#404040",
+    "light_surfaceInverse": "#000000",
+    "light_onSurfaceInverse": "#FFFFFF",
+    "light_border": "#E0E0E0",
+    "light_borderStrong": "#BDBDBD",
+    "light_divider": "#EBEBEB"
+  },
+  "typography": {
+    "displayFontFamily": "Barlow Condensed",
+    "textFontFamily": "IBM Plex Sans",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Dense and structured. Generous padding around the screen root, but ultra-tight margins within the calendar grid and metric cards to maximize space.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 6,
+    "md": 12,
+    "lg": 20,
+    "pill": 999
+  },
+  "shadow_tier": "0",
+  "navigation": "bottom_tabs",
+  "icon_set": "Phosphor",
+  "glassmorphism": {
+    "enabled": false,
+    "do's": [
+      "Use solid surfaceSecondary (#141414) for bottom tabs and headers to maintain maximum contrast and performance for the dense grid."
+    ],
+    "dont's": [
+      "Do not blur the calendar grid underneath headers. Clarity of duty codes is more important than depth."
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Calendar",
+      "purpose": "Full-screen monthly view allowing nurses to plot duties, view reminders, and see shift counts at a glance.",
+      "states": {
+        "loading": "Centered loading spinner with 'Loading Schedule...'",
+        "empty": "Empty grid state, prompts user to tap (+) to add shifts.",
+        "error": "Error loading schedule with a retry button."
+      },
+      "layout": "Root is purely black (#000000). Top Header: Month/Year Dropdown on left, (+) circular button, Profile circular button, Menu button aligned right. Legend Row: Scrollable horizontal row of pill-chips showing duty colors and counts (e.g., 'OFF 4', 'Night 3'). Calendar Grid: Fills remaining height. Weekday header (Sun-Sat). Monthly grid of 7 columns by 5 or 6 rows. Cells are tall rectangular boxes separated by 1px 'border'. Each cell: small grey date number top-left. Centered large colored duty block (e.g., solid blue with WHITE BOLD 'DAY' text). Below duty block: up to 4 ultra-thin rectangular bars representing reminders, each with a colored left-border tab and tiny text, tightly stacked. Bottom tab bar stays anchored."
+    },
+    {
+      "name": "Pay",
+      "purpose": "Breakdown of estimated payroll based on the calendar data, supporting complex nursing premium calculations.",
+      "states": {
+        "loading": "Skeleton of summary cards.",
+        "empty": "Illustration of a pay stub with 'No shifts logged for this period' and a 'Go to Calendar' CTA.",
+        "error": "Failed to calculate payroll with retry CTA."
+      },
+      "layout": "Vertical scroll. Top: Segmented control (Current Period vs Custom). Large Hero Card: Gross Pay and Estimated Net Pay, massive Barlow Condensed typography. Below: 'Earnings Breakdown' sections mapping Regular Pay, OT, Stat Holiday, and Premiums (Weekend/Evening/Charge) in dense, scanable list rows with right-aligned monetary values. 'Deductions' section below that. Use surfaceSecondary for cards, with 'borderStrong' outlines to divide sections."
+    },
+    {
+      "name": "Dashboard",
+      "purpose": "High-level metrics tracking night shifts, overtime hours, and YTD totals.",
+      "states": {
+        "loading": "Skeleton of metric widgets.",
+        "empty": "Zeroed out metrics with an inviting 'Start plotting duties' message.",
+        "error": "Error fetching metrics."
+      },
+      "layout": "Dashboard-first grid layout. 2-column masonry or wrap grid for metric widgets (e.g., 'Total Night Shifts', 'OT Hours'). Use bold warm/signal colors for the metric values (e.g., warning yellow for OT hours, brand primary blue for total hours). Include a YTD summary section spanning the full width at the bottom."
+    },
+    {
+      "name": "Settings",
+      "purpose": "Extensive customization for rates, premiums, employers, duty codes, and theme.",
+      "states": {
+        "loading": "List skeleton.",
+        "empty": "N/A - static list.",
+        "error": "N/A"
+      },
+      "layout": "Standard categorized settings list. 'Employer Profile' group for Base Rate ($62.23/hr default) and Base Hours (11.08 default). 'Differentials & Premiums' group. 'Duty Codes' group for editing the 5x5 grid items. 'Appearance' group for Light/Dark mode toggle (default Dark). Use clear Phosphor icons inside brandTertiary-tinted rounded squares for row leading icons."
+    },
+    {
+      "name": "Duty Selector Modal",
+      "purpose": "Fast-entry keypad for plotting duties onto a selected day.",
+      "states": { "loading": "N/A", "empty": "N/A", "error": "N/A" },
+      "layout": "Bottom Sheet (Gorhom). Top handle. Rigid 5x5 grid of square buttons (25 total), no scrolling. Each button is filled with the duty's specific color, featuring bold white text (e.g., 'D94', 'NOT'). Tapping a button plots it on the selected calendar day and immediately closes the sheet."
+    },
+    {
+      "name": "Reminder Add Modal",
+      "purpose": "Input form to attach one-time or recurring reminders to calendar dates.",
+      "states": { "loading": "N/A", "empty": "N/A", "error": "N/A" },
+      "layout": "Bottom Sheet or Full-screen Modal. Text input for reminder title. Color picker row for the reminder's left-tab marker. Recurrence selector (One-time, daily, weekly, biweekly, monthly). 'Save Reminder' sticky primary CTA at bottom."
+    }
+  ],
+  "images": {
+    "pay_empty_state": {
+      "url": "https://images.unsplash.com/photo-1526289034009-0240ddb68ce3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1MTN8MHwxfHNlYXJjaHwxfHxkYXJrJTIwbW9kZXJuJTIwZmluYW5jaWFsJTIwYWJzdHJhY3QlMjBiYWNrZ3JvdW5kfGVufDB8fHx8MTc4MTU3ODU1NXww&ixlib=rb-4.1.0&q=85",
+      "dark": "https://images.unsplash.com/photo-1532190872407-280735d27e08?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1MTN8MHwxfHNlYXJjaHwyfHxkYXJrJTIwbW9kZXJuJTIwZmluYW5jaWFsJTIwYWJzdHJhY3QlMjBiYWNrZ3JvdW5kfGVufDB8fHx8MTc4MTU3ODU1NXww&ixlib=rb-4.1.0&q=85",
+      "alt": "Dark abstract financial background for empty pay periods"
+    },
+    "hospital_building_hero": {
+      "url": "https://images.unsplash.com/photo-1615770922480-0b9ae80afeba?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTB8MHwxfHNlYXJjaHwxfHxob3NwaXRhbCUyMGJ1aWxkaW5nJTIwYXJjaGl0ZWN0dXJlJTIwZGFyayUyMG1vZGVybnxlbnwwfHx8fDE3ODE1Nzg1NTV8MA&ixlib=rb-4.1.0&q=85",
+      "dark": "https://images.unsplash.com/photo-1582586730050-7f2ab868926c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTB8MHwxfHNlYXJjaHwyfHxob3NwaXRhbCUyMGJ1aWxkaW5nJTIwYXJjaGl0ZWN0dXJlJTIwZGFyayUyMG1vZGVybnxlbnwwfHx8fDE3ODE1Nzg1NTV8MA&ixlib=rb-4.1.0&q=85",
+      "alt": "Modern dark architecture hospital building for dashboard hero"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Strictly adhere to the dark-first utility theme. The default appearance must be a true black (#000000) background to make the highly saturated duty blocks pop out, replicating the MyDuty look.",
+    "For the custom Duty Codes, use the explicitly requested colors defined in the 'color' object (e.g., duty_night: #E5342B, duty_day: #2962FF). Note: The ban on blue was explicitly bypassed by the user's brief requesting '#2962FF' for Day shifts.",
+    "The Calendar Screen must implement tall rectangular boxes for cells. Each cell contains the date in the top-left, the duty block centered (a colored rectangle with white bold text), and up to 4 very thin reminder bars directly below the duty block.",
+    "The Bottom Tab Bar must have 5 tabs. Since the brief requested only 4 main productivity tabs, use: 'History' (Quick view), 'Calendar' (Active middle tab), 'Pay', 'Dashboard', 'Settings'. The center Calendar icon MUST feature a 'rainbow gradient pill' background behind the outlined icon, per the user's explicit request.",
+    "The Duty Selector Modal is a strict 5x5 grid (25 buttons) layout. Make it dense, with no scrolling, fitting inside a Gorhom Bottom Sheet.",
+    "Include a Light/Dark theme toggle in the Settings tab that flips the `surface` and `onSurface` tokens to the light_* equivalents, but ensure Dark mode is the absolute default.",
+    "For the Pay screen, prioritize information density. Group regular pay, OT, Super Stat Pay, and Premiums in a list. Default the Base Rate to $62.23/hr and Base Hours to 11.08/shift as requested.",
+    "Reminders on the calendar must be readable. Given the constraint of 'up to 4 reminders per day-box', implement them as 12-14px high strips with a small colored left-tab and truncated micro-text (using IBM Plex Sans 10px or 12px) stacked below the duty block."
+  ]
+}
