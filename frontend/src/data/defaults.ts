@@ -320,6 +320,16 @@ export const DEFAULT_SETTINGS: AppSettings = {
     { id: "d-benefits", name: "Benefits", kind: "fixed", value: 120, active: true },
     { id: "d-parking", name: "Parking", kind: "fixed", value: 50, active: true },
   ],
+  customPremiums: [
+    {
+      id: "cp-preceptor",
+      name: "Preceptor",
+      hours: 12.25,
+      rate: 2.0,
+      autoApply: false,
+      color: "#00ACC1",
+    },
+  ],
 };
 
 export const REMINDER_COLORS = [

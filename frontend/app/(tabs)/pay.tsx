@@ -73,12 +73,15 @@ export default function PayScreen() {
         </Section>
 
         <Section title="Premiums" theme={theme}>
-          <Row theme={theme} label="Weekend Premium (Sat/Sun + Fri Night)" right={formatCurrency(breakdown.earnings.weekend)} />
+          <Row theme={theme} label="Weekend Premium (Sat/Sun)" right={formatCurrency(breakdown.earnings.weekend)} />
           <Row theme={theme} label="Friday Day Weekend Premium" right={formatCurrency(breakdown.earnings.weekendFriday)} />
           <Row theme={theme} label="Meal Premium" right={formatCurrency(breakdown.earnings.meal)} />
           <Row theme={theme} label="Evening Premium" right={formatCurrency(breakdown.earnings.evening)} />
           <Row theme={theme} label="Night Premium" right={formatCurrency(breakdown.earnings.night)} />
           <Row theme={theme} label="Charge Premium" right={formatCurrency(breakdown.earnings.charge)} />
+          {breakdown.customPremiums.map((cp) => (
+            <Row key={cp.id} theme={theme} label={cp.name} right={formatCurrency(cp.amount)} highlight={cp.color} />
+          ))}
         </Section>
 
         <Section title="Deductions" theme={theme}>

@@ -34,6 +34,7 @@ export interface Holiday {
 export interface CalendarEntry {
   date: string; // YYYY-MM-DD
   dutyCodeId: string;
+  extraPremiums?: string[]; // ids of manually enabled CustomPremium for this shift
 }
 
 export interface Reminder {
@@ -88,11 +89,25 @@ export interface EmployerProfile {
   baseHours: number;
 }
 
+export interface CustomPremium {
+  id: string;
+  name: string;
+  hours: number;
+  rate: number;
+  // If false (default for Preceptor), the user must manually toggle this
+  // premium for each shift via the duty selector. If true, it always
+  // applies to every paid shift in the period (rare).
+  autoApply: boolean;
+  // Color tag for chips/breakdown rows
+  color: string;
+}
+
 export interface AppSettings {
   theme: "dark" | "light";
   employer: EmployerProfile;
   differentials: Differential;
   deductions: DeductionItem[];
+  customPremiums: CustomPremium[];
 }
 
 export interface PayBreakdown {
@@ -120,6 +135,7 @@ export interface PayBreakdown {
     charge: number;
   };
   gross: number;
+  customPremiums: { id: string; name: string; amount: number; color: string }[];
   deductions: { id: string; name: string; amount: number }[];
   totalDeductions: number;
   net: number;

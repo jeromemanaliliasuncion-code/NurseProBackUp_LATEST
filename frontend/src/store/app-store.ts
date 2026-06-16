@@ -70,6 +70,13 @@ export async function hydrateStore() {
         // make sure we keep default codes/holidays if missing
         dutyCodes: parsed.dutyCodes?.length ? parsed.dutyCodes : DEFAULT_DUTY_CODES,
         holidays: parsed.holidays?.length ? parsed.holidays : DEFAULT_HOLIDAYS,
+        // back-compat: hydrate customPremiums if missing in saved state
+        settings: {
+          ...DEFAULT_SETTINGS,
+          ...(parsed.settings ?? {}),
+          customPremiums:
+            parsed.settings?.customPremiums ?? DEFAULT_SETTINGS.customPremiums,
+        },
         hydrated: true,
       };
     } else {
@@ -99,12 +106,23 @@ export const actions = {
   setTheme(theme: "dark" | "light") {
     setState((s) => ({ ...s, settings: { ...s.settings, theme } }));
   },
-  setEntry(date: string, dutyCodeId: string | null) {
+  setEntry(date: string, dutyCodeId: string | null, extraPremiums?: string[]) {
     setState((s) => {
       const others = s.entries.filter((e) => e.date !== date);
-      const next = dutyCodeId ? [...others, { date, dutyCodeId }] : others;
+      const next = dutyCodeId ? [...others, { date, dutyCodeId, extraPremiums: extraPremiums ?? [] }] : others;
       return { ...s, entries: next };
     });
+  },
+  toggleEntryPremium(date: string, premiumId: string) {
+    setState((s) => ({
+      ...s,
+      entries: s.entries.map((e) => {
+        if (e.date !== date) return e;
+        const cur = e.extraPremiums ?? [];
+        const has = cur.includes(premiumId);
+        return { ...e, extraPremiums: has ? cur.filter((p) => p !== premiumId) : [...cur, premiumId] };
+      }),
+    }));
   },
   clearEntry(date: string) {
     setState((s) => ({ ...s, entries: s.entries.filter((e) => e.date !== date) }));
@@ -148,6 +166,26 @@ export const actions = {
   },
   removeDeduction(id: string) {
     setState((s) => ({ ...s, settings: { ...s.settings, deductions: s.settings.deductions.filter((d) => d.id !== id) } }));
+  },
+  // Custom premiums (e.g. Preceptor)
+  addCustomPremium(p: AppSettings["customPremiums"][number]) {
+    setState((s) => ({ ...s, settings: { ...s.settings, customPremiums: [...s.settings.customPremiums, p] } }));
+  },
+  updateCustomPremium(id: string, patch: Partial<AppSettings["customPremiums"][number]>) {
+    setState((s) => ({
+      ...s,
+      settings: {
+        ...s.settings,
+        customPremiums: s.settings.customPremiums.map((p) => (p.id === id ? { ...p, ...patch } : p)),
+      },
+    }));
+  },
+  removeCustomPremium(id: string) {
+    setState((s) => ({
+      ...s,
+      settings: { ...s.settings, customPremiums: s.settings.customPremiums.filter((p) => p.id !== id) },
+      entries: s.entries.map((e) => ({ ...e, extraPremiums: (e.extraPremiums ?? []).filter((x) => x !== id) })),
+    }));
   },
   updateDutyCode(id: string, patch: Partial<DutyCode>) {
     setState((s) => ({ ...s, dutyCodes: s.dutyCodes.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));

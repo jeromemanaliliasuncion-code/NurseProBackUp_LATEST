@@ -16,7 +16,11 @@ Mobile-first offline-first nursing scheduling + payroll calculator (Expo Router,
 - Stat: night-shift scenarios A/B (4.41/6.67), super-stat multiplier
 - Premiums: meal, evening, night, charge
 - **Weekend split**: Sat/Sun full premium (12.25h × $3.25) and Friday Day premium (4.25h × $3.25) tracked separately
+- **Custom premiums** (e.g. Preceptor 12.25h × $2): can be `autoApply` (every shift) or manual (per-shift toggle inside Duty Selector). Editable name/hours/rate/color in Settings → Premiums.
 - Deductions: fixed $ or % of gross (Bills are NOT included)
+
+## Input fixes
+- All numeric inputs (rate, hours, multipliers, deductions, custom premium hours/rate) now use a dedicated `NumericInput` component that preserves partial states like "62." so decimal entry works correctly.
 
 ## Defaults
 - 13 default duty codes; Add Custom Duty modal supports new codes with full premium toggle control

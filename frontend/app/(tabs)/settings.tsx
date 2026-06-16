@@ -7,6 +7,7 @@ import { useTheme, spacing, radius } from "@/src/theme";
 import { useAppStore, actions } from "@/src/store/app-store";
 import { DutyCode } from "@/src/types";
 import { DUTY_COLORS } from "@/src/data/defaults";
+import { NumericInput } from "@/src/components/NumericInput";
 
 export default function SettingsScreen() {
   const theme = useTheme();
@@ -73,35 +74,95 @@ export default function SettingsScreen() {
 
         {section === "rates" && (
           <View style={[styles.card, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
-            <Field theme={theme} label="Base Hourly Rate ($)" value={`${settings.employer.baseRate}`} keyboardType="decimal-pad" onChange={(v) => actions.updateEmployer({ baseRate: parseFloat(v) || 0 })} testID="f-rate" />
-            <Field theme={theme} label="Base Shift Hours" value={`${settings.employer.baseHours}`} keyboardType="decimal-pad" onChange={(v) => actions.updateEmployer({ baseHours: parseFloat(v) || 0 })} testID="f-hours" />
+            <NumField theme={theme} label="Base Hourly Rate ($)" value={settings.employer.baseRate} onChange={(n) => actions.updateEmployer({ baseRate: n })} testID="f-rate" />
+            <NumField theme={theme} label="Base Shift Hours" value={settings.employer.baseHours} onChange={(n) => actions.updateEmployer({ baseHours: n })} testID="f-hours" />
           </View>
         )}
 
         {section === "diff" && (
           <View style={[styles.card, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
             <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>MEAL · uses base rate</Text>
-            <Field theme={theme} label="Hours" value={`${settings.differentials.meal.hours}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ meal: { ...settings.differentials.meal, hours: parseFloat(v) || 0 } })} testID="f-meal-h" />
+            <NumField theme={theme} label="Hours" value={settings.differentials.meal.hours} onChange={(n) => actions.updateDifferentials({ meal: { ...settings.differentials.meal, hours: n } })} testID="f-meal-h" />
 
             <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>EVENING</Text>
-            <Field theme={theme} label="Hours" value={`${settings.differentials.evening.hours}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ evening: { ...settings.differentials.evening, hours: parseFloat(v) || 0 } })} testID="f-ev-h" />
-            <Field theme={theme} label="Rate ($/hr)" value={`${settings.differentials.evening.rate}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ evening: { ...settings.differentials.evening, rate: parseFloat(v) || 0 } })} testID="f-ev-r" />
+            <NumField theme={theme} label="Hours" value={settings.differentials.evening.hours} onChange={(n) => actions.updateDifferentials({ evening: { ...settings.differentials.evening, hours: n } })} testID="f-ev-h" />
+            <NumField theme={theme} label="Rate ($/hr)" value={settings.differentials.evening.rate} onChange={(n) => actions.updateDifferentials({ evening: { ...settings.differentials.evening, rate: n } })} testID="f-ev-r" />
 
             <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>NIGHT</Text>
-            <Field theme={theme} label="Hours" value={`${settings.differentials.night.hours}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ night: { ...settings.differentials.night, hours: parseFloat(v) || 0 } })} testID="f-ni-h" />
-            <Field theme={theme} label="Rate ($/hr)" value={`${settings.differentials.night.rate}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ night: { ...settings.differentials.night, rate: parseFloat(v) || 0 } })} testID="f-ni-r" />
+            <NumField theme={theme} label="Hours" value={settings.differentials.night.hours} onChange={(n) => actions.updateDifferentials({ night: { ...settings.differentials.night, hours: n } })} testID="f-ni-h" />
+            <NumField theme={theme} label="Rate ($/hr)" value={settings.differentials.night.rate} onChange={(n) => actions.updateDifferentials({ night: { ...settings.differentials.night, rate: n } })} testID="f-ni-r" />
 
             <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>CHARGE</Text>
-            <Field theme={theme} label="Hours" value={`${settings.differentials.charge.hours}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ charge: { ...settings.differentials.charge, hours: parseFloat(v) || 0 } })} testID="f-ch-h" />
-            <Field theme={theme} label="Rate ($/hr)" value={`${settings.differentials.charge.rate}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ charge: { ...settings.differentials.charge, rate: parseFloat(v) || 0 } })} testID="f-ch-r" />
+            <NumField theme={theme} label="Hours" value={settings.differentials.charge.hours} onChange={(n) => actions.updateDifferentials({ charge: { ...settings.differentials.charge, hours: n } })} testID="f-ch-h" />
+            <NumField theme={theme} label="Rate ($/hr)" value={settings.differentials.charge.rate} onChange={(n) => actions.updateDifferentials({ charge: { ...settings.differentials.charge, rate: n } })} testID="f-ch-r" />
 
-            <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>WEEKEND FULL</Text>
-            <Field theme={theme} label="Hours" value={`${settings.differentials.weekendFull.hours}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ weekendFull: { ...settings.differentials.weekendFull, hours: parseFloat(v) || 0 } })} testID="f-wk-h" />
-            <Field theme={theme} label="Rate ($/hr)" value={`${settings.differentials.weekendFull.rate}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ weekendFull: { ...settings.differentials.weekendFull, rate: parseFloat(v) || 0 } })} testID="f-wk-r" />
+            <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>WEEKEND FRIDAY (DAY SHIFT)</Text>
+            <NumField theme={theme} label="Hours" value={settings.differentials.weekendFridayEvening.hours} onChange={(n) => actions.updateDifferentials({ weekendFridayEvening: { ...settings.differentials.weekendFridayEvening, hours: n } })} testID="f-fri-h" />
+            <NumField theme={theme} label="Rate ($/hr)" value={settings.differentials.weekendFridayEvening.rate} onChange={(n) => actions.updateDifferentials({ weekendFridayEvening: { ...settings.differentials.weekendFridayEvening, rate: n } })} testID="f-fri-r" />
+
+            <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>WEEKEND FULL (SAT/SUN)</Text>
+            <NumField theme={theme} label="Hours" value={settings.differentials.weekendFull.hours} onChange={(n) => actions.updateDifferentials({ weekendFull: { ...settings.differentials.weekendFull, hours: n } })} testID="f-wk-h" />
+            <NumField theme={theme} label="Rate ($/hr)" value={settings.differentials.weekendFull.rate} onChange={(n) => actions.updateDifferentials({ weekendFull: { ...settings.differentials.weekendFull, rate: n } })} testID="f-wk-r" />
 
             <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>STAT MULTIPLIERS</Text>
-            <Field theme={theme} label="Regular Stat ×" value={`${settings.differentials.statMultiplier}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ statMultiplier: parseFloat(v) || 0 })} testID="f-stat-m" />
-            <Field theme={theme} label="Super Stat ×" value={`${settings.differentials.superStatMultiplier}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ superStatMultiplier: parseFloat(v) || 0 })} testID="f-sstat-m" />
+            <NumField theme={theme} label="Regular Stat ×" value={settings.differentials.statMultiplier} onChange={(n) => actions.updateDifferentials({ statMultiplier: n })} testID="f-stat-m" />
+            <NumField theme={theme} label="Super Stat ×" value={settings.differentials.superStatMultiplier} onChange={(n) => actions.updateDifferentials({ superStatMultiplier: n })} testID="f-sstat-m" />
+
+            <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>CUSTOM PREMIUMS · manual toggle per shift</Text>
+            {settings.customPremiums.map((p) => (
+              <View key={p.id} style={[styles.cpRow, { borderColor: theme.divider }]} testID={`cp-${p.id}`}>
+                <View style={[styles.cpDot, { backgroundColor: p.color }]} />
+                <View style={{ flex: 1, gap: 4 }}>
+                  <TextInput
+                    value={p.name}
+                    onChangeText={(v) => actions.updateCustomPremium(p.id, { name: v })}
+                    style={[styles.dedNameInput, { color: theme.text }]}
+                    testID={`cp-name-${p.id}`}
+                  />
+                  <View style={styles.cpHRow}>
+                    <Text style={[styles.cpMeta, { color: theme.textTertiary }]}>Hours</Text>
+                    <NumericInput
+                      value={p.hours}
+                      onChangeNumber={(n) => actions.updateCustomPremium(p.id, { hours: n })}
+                      style={[styles.cpInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]}
+                      testID={`cp-hours-${p.id}`}
+                    />
+                    <Text style={[styles.cpMeta, { color: theme.textTertiary }]}>× $</Text>
+                    <NumericInput
+                      value={p.rate}
+                      onChangeNumber={(n) => actions.updateCustomPremium(p.id, { rate: n })}
+                      style={[styles.cpInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]}
+                      testID={`cp-rate-${p.id}`}
+                    />
+                  </View>
+                  <Pressable onPress={() => actions.updateCustomPremium(p.id, { autoApply: !p.autoApply })} testID={`cp-auto-${p.id}`}>
+                    <Text style={[styles.cpAuto, { color: p.autoApply ? theme.success : theme.brand }]}>
+                      {p.autoApply ? "✓ Auto-applies to every shift (tap to make manual)" : "Manual — toggle per shift in duty selector (tap to make auto)"}
+                    </Text>
+                  </Pressable>
+                </View>
+                <Pressable onPress={() => actions.removeCustomPremium(p.id)} hitSlop={8} testID={`cp-delete-${p.id}`}>
+                  <Ionicons name="close-circle" size={20} color={theme.textTertiary} />
+                </Pressable>
+              </View>
+            ))}
+            <Pressable
+              onPress={() =>
+                actions.addCustomPremium({
+                  id: `cp-${Date.now()}`,
+                  name: "New Premium",
+                  hours: 8,
+                  rate: 1,
+                  autoApply: false,
+                  color: "#7C4DFF",
+                })
+              }
+              style={[styles.addRowBtn, { borderColor: theme.borderStrong }]}
+              testID="cp-add"
+            >
+              <Ionicons name="add" size={18} color={theme.text} />
+              <Text style={[styles.addRowText, { color: theme.text }]}>Add custom premium</Text>
+            </Pressable>
           </View>
         )}
 
@@ -127,10 +188,9 @@ export default function SettingsScreen() {
                     </Text>
                   </Pressable>
                 </View>
-                <TextInput
-                  value={`${d.value}`}
-                  onChangeText={(v) => actions.updateDeduction(d.id, { value: parseFloat(v) || 0 })}
-                  keyboardType="decimal-pad"
+                <NumericInput
+                  value={d.value}
+                  onChangeNumber={(n) => actions.updateDeduction(d.id, { value: n })}
                   style={[styles.dedInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]}
                 />
                 <Switch value={d.active} onValueChange={(v) => actions.updateDeduction(d.id, { active: v })} />
@@ -168,10 +228,9 @@ export default function SettingsScreen() {
                     {c.hours}h · ×{c.multiplier} · {c.shiftType.toUpperCase()}
                   </Text>
                 </View>
-                <TextInput
-                  value={`${c.hours}`}
-                  onChangeText={(v) => actions.updateDutyCode(c.id, { hours: parseFloat(v) || 0 })}
-                  keyboardType="decimal-pad"
+                <NumericInput
+                  value={c.hours}
+                  onChangeNumber={(n) => actions.updateDutyCode(c.id, { hours: n })}
                   style={[styles.dedInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]}
                 />
                 <Pressable onPress={() => actions.removeDutyCode(c.id)} hitSlop={8} testID={`duty-delete-${c.id}`}>
@@ -215,6 +274,21 @@ function Field({ theme, label, value, onChange, keyboardType, testID }: { theme:
   );
 }
 
+function NumField({ theme, label, value, onChange, testID }: { theme: ReturnType<typeof useTheme>; label: string; value: number; onChange: (n: number) => void; testID?: string }) {
+  return (
+    <View style={styles.field}>
+      <Text style={[styles.fieldLbl, { color: theme.textTertiary }]}>{label}</Text>
+      <NumericInput
+        value={value}
+        onChangeNumber={onChange}
+        placeholderTextColor={theme.textTertiary}
+        style={[styles.fieldInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]}
+        testID={testID}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm },
@@ -249,6 +323,12 @@ const styles = StyleSheet.create({
   addRowBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 12, borderWidth: 1, borderRadius: radius.sm, borderStyle: "dashed", marginTop: spacing.sm },
   addRowText: { fontSize: 13, fontWeight: "600" },
   helpText: { fontSize: 11, marginTop: spacing.sm, fontStyle: "italic" },
+  cpRow: { flexDirection: "row", alignItems: "flex-start", paddingVertical: spacing.sm, gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  cpDot: { width: 12, height: 12, borderRadius: 6, marginTop: 6 },
+  cpHRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" },
+  cpInput: { width: 70, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 6, textAlign: "center", fontSize: 13 },
+  cpMeta: { fontSize: 11 },
+  cpAuto: { fontSize: 11, marginTop: 2, fontWeight: "600" },
 });
 
 // ---------- New Duty Modal ----------

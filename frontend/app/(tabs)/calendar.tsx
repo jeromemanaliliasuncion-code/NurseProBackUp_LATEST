@@ -68,6 +68,7 @@ export default function CalendarScreen() {
   const entries = useAppStore((s) => s.entries);
   const reminders = useAppStore((s) => s.reminders);
   const holidays = useAppStore((s) => s.holidays);
+  const customPremiums = useAppStore((s) => s.settings.customPremiums);
 
   const today = new Date();
   const [year, setYear] = useState(today.getFullYear());
@@ -214,9 +215,11 @@ export default function CalendarScreen() {
         visible={dutyOpen}
         date={activeDate}
         dutyCodes={dutyCodes}
+        customPremiums={customPremiums}
         currentDutyId={activeDate ? entryMap[activeDate] : undefined}
-        onSelect={(id) => {
-          if (activeDate) actions.setEntry(activeDate, id);
+        enabledExtras={activeDate ? (entries.find((e) => e.date === activeDate)?.extraPremiums ?? []) : []}
+        onSelect={(id, extras) => {
+          if (activeDate) actions.setEntry(activeDate, id, extras);
           setDutyOpen(false);
         }}
         onClear={() => {

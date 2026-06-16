@@ -56,9 +56,18 @@ export function calculatePay(
 
   const dates = rangeISO(fromISO(startISO), fromISO(endISO));
 
+  // Custom premium accumulators (keyed by id)
+  const customAcc: Record<string, { name: string; amount: number; color: string }> = {};
+  for (const cp of settings.customPremiums) {
+    customAcc[cp.id] = { name: cp.name, amount: 0, color: cp.color };
+  }
+
   for (const iso of dates) {
     const duty = getDutyByDate(iso, entries, codes);
     if (!duty || !duty.isPaid || duty.hours <= 0) continue;
+
+    const entry = entries.find((e) => e.date === iso);
+    const enabledExtras = new Set(entry?.extraPremiums ?? []);
 
     const date = fromISO(iso);
     const nextDate = addDays(date, 1);
@@ -162,7 +171,20 @@ export function calculatePay(
     // unused
     void isStatToday;
     void isOTorNotice;
+
+    // Custom premiums for this shift
+    for (const cp of settings.customPremiums) {
+      const applies = cp.autoApply || enabledExtras.has(cp.id);
+      if (applies) {
+        customAcc[cp.id].amount += cp.hours * cp.rate;
+      }
+    }
   }
+
+  const customPremiums = Object.entries(customAcc)
+    .map(([id, v]) => ({ id, name: v.name, amount: v.amount, color: v.color }))
+    .filter((c) => c.amount > 0);
+  const customTotal = customPremiums.reduce((s, c) => s + c.amount, 0);
 
   const gross =
     earnings.regular +
@@ -175,7 +197,8 @@ export function calculatePay(
     earnings.meal +
     earnings.evening +
     earnings.night +
-    earnings.charge;
+    earnings.charge +
+    customTotal;
 
   // Deductions
   const dedRows = deductions
@@ -192,6 +215,7 @@ export function calculatePay(
     hours,
     earnings,
     gross,
+    customPremiums,
     deductions: dedRows,
     totalDeductions,
     net,
