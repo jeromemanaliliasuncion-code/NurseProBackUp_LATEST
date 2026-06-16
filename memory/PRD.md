@@ -1,39 +1,39 @@
 # NurseDuty Payroll Pro — PRD (Implementation Memory)
 
-## v2 Iteration (current)
-- **Bills tab replaces Dashboard** — `app/(tabs)/bills.tsx`. List of bills (name, amount, due day, category, notes). Bills are tracked separately and do NOT affect Net Pay.
-- **Calendar maximized** — legend chip row removed. Cells now dynamically resize per month (5 or 6 weeks) using `onLayout` measurement.
-- **Reminders editable** — tap a reminder row in Reminders tab → opens ReminderAddModal in edit mode with all fields pre-filled. Saving updates the existing reminder (no duplicate).
-- **Deductions** — name is an inline TextInput; kind label is tappable to toggle Fixed $ ↔ %; "Add deduction" button; per-row delete button.
-- **Custom Duty Codes** — Settings → Duty Codes → "Add custom duty code" opens NewDutyModal (code, label, hours, multiplier ×, shift type chips, color palette, premium toggles, paid toggle). New codes immediately appear in the Calendar 5×5 DutySelector and Settings list. Existing duty labels are editable inline; per-row delete.
-- **Weekend Premium logic** (verified):
-  - **Saturday or Sunday (any shift)** → full weekend `12.25h × $3.25 = $39.81`
-  - **Friday DAY shift** → Friday Day weekend `4.25h × $3.25 = $13.81`
-  - **Friday NIGHT shift** → FULL weekend `12.25h × $3.25 = $39.81` (night extends into Sat)
-  - Pay screen now shows two separate rows: `Weekend Premium (Sat/Sun + Fri Night)` and `Friday Day Weekend Premium`.
+## Product
+Mobile-first offline-first nursing scheduling + payroll calculator (Expo Router, React Native).
 
-## v1 Foundation (unchanged)
-- 5 tabs: Bills, Pay, Calendar (rainbow center), Reminders, Settings
-- Calendar full-screen month grid with tall cells (small date, large colored duty block, up to 4 reminder bars)
-- Duty Selector 5×5 grid modal
-- Pay screen with period nav, hero card (Net), earnings + premiums + deductions
-- Settings: Profile, Rates, Premiums, Deductions, Duty Codes + Light/Dark toggle
-- Auto stat holiday detection with night-shift scenarios A/B (4.41 / 6.67 split)
-- Super stat multiplier (Christmas, New Year)
-- AsyncStorage persistence via `src/store/app-store.ts`
-- Defaults: $62.23/hr base, 11.08h shifts, 13 duty codes, AB stats 2025-2027, 8 deductions
+## Tabs (v2)
+1. **Bills** — list-only bills/expense tracker (NOT deducted from net pay). Add/edit/delete with name/amount/due-day/category/notes.
+2. **Pay** — auto-calculated pay-period breakdown (Net hero, earnings, premiums incl. separated Friday Day & Sat/Sun rows, deductions)
+3. **Calendar** (center, rainbow pill) — month view, dynamic cell height fills full screen, up to 4 reminder bars + duty block per cell
+4. **Reminders** — list with EDIT (tap row or pencil) + DELETE
+5. **Settings** — Profile, Rates, Premiums, Deductions (editable names, add/remove), Duty Codes (editable + Add Custom Duty modal)
 
-## Architecture
-- State: `useSyncExternalStore` + AsyncStorage (`src/store/app-store.ts`), all actions persist on mutation
-- Theme: `src/theme/index.ts` — Dark default with Light variant, reactive via store
-- Payroll: `src/utils/payroll.ts` — pure function `calculatePay(range, entries, codes, holidays, settings)`
-- Dates: `src/utils/dates.ts` — pay period engine, month grid, holiday detection
+## Calculation Engine (`src/utils/payroll.ts`)
+- Regular pay: hours × baseRate × multiplier
+- OT (DOT/NOT) & Notice (D94/N94) at multiplier × 2
+- Stat: night-shift scenarios A/B (4.41/6.67), super-stat multiplier
+- Premiums: meal, evening, night, charge
+- **Weekend split**: Sat/Sun full premium (12.25h × $3.25) and Friday Day premium (4.25h × $3.25) tracked separately
+- Deductions: fixed $ or % of gross (Bills are NOT included)
+
+## Defaults
+- 13 default duty codes; Add Custom Duty modal supports new codes with full premium toggle control
+- Base rate $62.23/hr, base hours 11.08 (editable)
+- Alberta stat holidays 2025–2027
+
+## Storage
+AsyncStorage via `src/store/app-store.ts` — entries, reminders, bills, settings (including custom duty codes & deduction renames).
+
+## Theme
+Dark default, Light toggle in Settings → propagates to all tabs.
 
 ## Backend
-Untouched. App is fully offline; backend reserved for v3 optional cloud sync.
+Untouched; app is fully offline.
 
-## Not in v2
-- Multi-employer profiles UI (model supports it)
+## Not in v1/v2
+- Multi-employer profiles UI
 - Exports (PDF/Excel/CSV)
-- Cloud sync / cross-device login
+- Cloud sync / login
 - AI MyDuty screenshot import
