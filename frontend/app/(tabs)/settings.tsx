@@ -1,0 +1,398 @@
+import React, { useEffect, useState } from "react";
+import { View, Text, StyleSheet, ScrollView, TextInput, Pressable, Switch, Modal, KeyboardAvoidingView, Platform } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+
+import { useTheme, spacing, radius } from "@/src/theme";
+import { useAppStore, actions } from "@/src/store/app-store";
+import { DutyCode } from "@/src/types";
+import { DUTY_COLORS } from "@/src/data/defaults";
+
+export default function SettingsScreen() {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const settings = useAppStore((s) => s.settings);
+  const dutyCodes = useAppStore((s) => s.dutyCodes);
+
+  const [section, setSection] = useState<"general" | "rates" | "diff" | "deduct" | "duty">("general");
+  const [newDutyOpen, setNewDutyOpen] = useState(false);
+
+  return (
+    <View style={[styles.container, { backgroundColor: theme.bg, paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        <Text style={[styles.title, { color: theme.text }]} testID="settings-title">Settings</Text>
+      </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRow}>
+        {[
+          { k: "general", l: "Profile" },
+          { k: "rates", l: "Rates" },
+          { k: "diff", l: "Premiums" },
+          { k: "deduct", l: "Deductions" },
+          { k: "duty", l: "Duty Codes" },
+        ].map((t) => {
+          const active = section === t.k;
+          return (
+            <Pressable
+              key={t.k}
+              onPress={() => setSection(t.k as typeof section)}
+              style={[styles.tab, { backgroundColor: active ? theme.text : theme.bgSecondary, borderColor: theme.border }]}
+              testID={`settings-tab-${t.k}`}
+            >
+              <Text style={[styles.tabText, { color: active ? theme.bg : theme.textSecondary }]}>{t.l}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+        {/* APPEARANCE always on top */}
+        <View style={[styles.card, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
+          <View style={styles.row}>
+            <Ionicons name={settings.theme === "dark" ? "moon" : "sunny"} size={18} color={theme.text} />
+            <Text style={[styles.rowLbl, { color: theme.text }]}>Dark Mode</Text>
+            <Switch
+              value={settings.theme === "dark"}
+              onValueChange={(v) => actions.setTheme(v ? "dark" : "light")}
+              testID="theme-toggle"
+            />
+          </View>
+        </View>
+
+        {section === "general" && (
+          <View style={[styles.card, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
+            <Field theme={theme} label="Employee Name" value={settings.employer.employeeName} onChange={(v) => actions.updateEmployer({ employeeName: v })} testID="f-name" />
+            <Field theme={theme} label="Facility" value={settings.employer.facilityName} onChange={(v) => actions.updateEmployer({ facilityName: v })} testID="f-facility" />
+            <Field theme={theme} label="Position (RN/LPN)" value={settings.employer.position} onChange={(v) => actions.updateEmployer({ position: v })} testID="f-position" />
+            <Field theme={theme} label="Unit" value={settings.employer.unit} onChange={(v) => actions.updateEmployer({ unit: v })} testID="f-unit" />
+            <Field theme={theme} label="Province" value={settings.employer.province} onChange={(v) => actions.updateEmployer({ province: v })} testID="f-province" />
+            <Field theme={theme} label="Employer" value={settings.employer.employerName} onChange={(v) => actions.updateEmployer({ employerName: v })} testID="f-employer" />
+            <Field theme={theme} label="Pay Period Start (YYYY-MM-DD)" value={settings.employer.payPeriodStart} onChange={(v) => actions.updateEmployer({ payPeriodStart: v })} testID="f-pp-start" />
+          </View>
+        )}
+
+        {section === "rates" && (
+          <View style={[styles.card, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
+            <Field theme={theme} label="Base Hourly Rate ($)" value={`${settings.employer.baseRate}`} keyboardType="decimal-pad" onChange={(v) => actions.updateEmployer({ baseRate: parseFloat(v) || 0 })} testID="f-rate" />
+            <Field theme={theme} label="Base Shift Hours" value={`${settings.employer.baseHours}`} keyboardType="decimal-pad" onChange={(v) => actions.updateEmployer({ baseHours: parseFloat(v) || 0 })} testID="f-hours" />
+          </View>
+        )}
+
+        {section === "diff" && (
+          <View style={[styles.card, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
+            <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>MEAL · uses base rate</Text>
+            <Field theme={theme} label="Hours" value={`${settings.differentials.meal.hours}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ meal: { ...settings.differentials.meal, hours: parseFloat(v) || 0 } })} testID="f-meal-h" />
+
+            <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>EVENING</Text>
+            <Field theme={theme} label="Hours" value={`${settings.differentials.evening.hours}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ evening: { ...settings.differentials.evening, hours: parseFloat(v) || 0 } })} testID="f-ev-h" />
+            <Field theme={theme} label="Rate ($/hr)" value={`${settings.differentials.evening.rate}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ evening: { ...settings.differentials.evening, rate: parseFloat(v) || 0 } })} testID="f-ev-r" />
+
+            <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>NIGHT</Text>
+            <Field theme={theme} label="Hours" value={`${settings.differentials.night.hours}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ night: { ...settings.differentials.night, hours: parseFloat(v) || 0 } })} testID="f-ni-h" />
+            <Field theme={theme} label="Rate ($/hr)" value={`${settings.differentials.night.rate}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ night: { ...settings.differentials.night, rate: parseFloat(v) || 0 } })} testID="f-ni-r" />
+
+            <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>CHARGE</Text>
+            <Field theme={theme} label="Hours" value={`${settings.differentials.charge.hours}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ charge: { ...settings.differentials.charge, hours: parseFloat(v) || 0 } })} testID="f-ch-h" />
+            <Field theme={theme} label="Rate ($/hr)" value={`${settings.differentials.charge.rate}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ charge: { ...settings.differentials.charge, rate: parseFloat(v) || 0 } })} testID="f-ch-r" />
+
+            <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>WEEKEND FULL</Text>
+            <Field theme={theme} label="Hours" value={`${settings.differentials.weekendFull.hours}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ weekendFull: { ...settings.differentials.weekendFull, hours: parseFloat(v) || 0 } })} testID="f-wk-h" />
+            <Field theme={theme} label="Rate ($/hr)" value={`${settings.differentials.weekendFull.rate}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ weekendFull: { ...settings.differentials.weekendFull, rate: parseFloat(v) || 0 } })} testID="f-wk-r" />
+
+            <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>STAT MULTIPLIERS</Text>
+            <Field theme={theme} label="Regular Stat ×" value={`${settings.differentials.statMultiplier}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ statMultiplier: parseFloat(v) || 0 })} testID="f-stat-m" />
+            <Field theme={theme} label="Super Stat ×" value={`${settings.differentials.superStatMultiplier}`} keyboardType="decimal-pad" onChange={(v) => actions.updateDifferentials({ superStatMultiplier: parseFloat(v) || 0 })} testID="f-sstat-m" />
+          </View>
+        )}
+
+        {section === "deduct" && (
+          <View style={[styles.card, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
+            {settings.deductions.map((d) => (
+              <View key={d.id} style={[styles.dedRow, { borderColor: theme.divider }]} testID={`deduction-${d.id}`}>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <TextInput
+                    value={d.name}
+                    onChangeText={(v) => actions.updateDeduction(d.id, { name: v })}
+                    placeholder="Deduction name"
+                    placeholderTextColor={theme.textTertiary}
+                    style={[styles.dedNameInput, { color: theme.text }]}
+                    testID={`deduction-name-${d.id}`}
+                  />
+                  <Pressable
+                    onPress={() => actions.updateDeduction(d.id, { kind: d.kind === "fixed" ? "percent" : "fixed" })}
+                    testID={`deduction-kind-${d.id}`}
+                  >
+                    <Text style={[styles.dedKind, { color: theme.brand }]}>
+                      {d.kind === "fixed" ? "Fixed $ (tap to switch to %)" : "% of gross (tap to switch to $)"}
+                    </Text>
+                  </Pressable>
+                </View>
+                <TextInput
+                  value={`${d.value}`}
+                  onChangeText={(v) => actions.updateDeduction(d.id, { value: parseFloat(v) || 0 })}
+                  keyboardType="decimal-pad"
+                  style={[styles.dedInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]}
+                />
+                <Switch value={d.active} onValueChange={(v) => actions.updateDeduction(d.id, { active: v })} />
+                <Pressable onPress={() => actions.removeDeduction(d.id)} hitSlop={8} testID={`deduction-delete-${d.id}`}>
+                  <Ionicons name="close-circle" size={20} color={theme.textTertiary} />
+                </Pressable>
+              </View>
+            ))}
+            <Pressable
+              onPress={() => actions.addDeduction({ id: `d-${Date.now()}`, name: "New Deduction", kind: "fixed", value: 0, active: true })}
+              style={[styles.addRowBtn, { borderColor: theme.borderStrong }]}
+              testID="deduction-add"
+            >
+              <Ionicons name="add" size={18} color={theme.text} />
+              <Text style={[styles.addRowText, { color: theme.text }]}>Add deduction</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {section === "duty" && (
+          <View style={[styles.card, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
+            {dutyCodes.map((c) => (
+              <View key={c.id} style={[styles.dutyRow, { borderColor: theme.divider }]} testID={`duty-edit-${c.id}`}>
+                <View style={[styles.dutySwatch, { backgroundColor: c.color }]}>
+                  <Text style={[styles.dutyChip, { color: c.textColor }]}>{c.code}</Text>
+                </View>
+                <View style={{ flex: 1, marginLeft: spacing.md }}>
+                  <TextInput
+                    value={c.label}
+                    onChangeText={(v) => actions.updateDutyCode(c.id, { label: v })}
+                    style={[styles.dutyLabelInput, { color: theme.text }]}
+                    testID={`duty-label-${c.id}`}
+                  />
+                  <Text style={[styles.dutyMeta, { color: theme.textTertiary }]}>
+                    {c.hours}h · ×{c.multiplier} · {c.shiftType.toUpperCase()}
+                  </Text>
+                </View>
+                <TextInput
+                  value={`${c.hours}`}
+                  onChangeText={(v) => actions.updateDutyCode(c.id, { hours: parseFloat(v) || 0 })}
+                  keyboardType="decimal-pad"
+                  style={[styles.dedInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]}
+                />
+                <Pressable onPress={() => actions.removeDutyCode(c.id)} hitSlop={8} testID={`duty-delete-${c.id}`}>
+                  <Ionicons name="close-circle" size={20} color={theme.textTertiary} />
+                </Pressable>
+              </View>
+            ))}
+            <Pressable
+              onPress={() => setNewDutyOpen(true)}
+              style={[styles.addRowBtn, { borderColor: theme.borderStrong }]}
+              testID="duty-add"
+            >
+              <Ionicons name="add" size={18} color={theme.text} />
+              <Text style={[styles.addRowText, { color: theme.text }]}>Add custom duty code</Text>
+            </Pressable>
+            <Text style={[styles.helpText, { color: theme.textTertiary }]}>
+              Duty selector uses the first 25 codes. Customize for new shift types as needed.
+            </Text>
+          </View>
+        )}
+      </ScrollView>
+
+      <NewDutyModal visible={newDutyOpen} onClose={() => setNewDutyOpen(false)} />
+    </View>
+  );
+}
+
+function Field({ theme, label, value, onChange, keyboardType, testID }: { theme: ReturnType<typeof useTheme>; label: string; value: string; onChange: (v: string) => void; keyboardType?: "decimal-pad" | "default"; testID?: string }) {
+  return (
+    <View style={styles.field}>
+      <Text style={[styles.fieldLbl, { color: theme.textTertiary }]}>{label}</Text>
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        keyboardType={keyboardType ?? "default"}
+        placeholderTextColor={theme.textTertiary}
+        style={[styles.fieldInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]}
+        testID={testID}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm },
+  title: { fontSize: 28, fontWeight: "800", letterSpacing: -0.5 },
+
+  tabRow: { paddingHorizontal: spacing.lg, gap: spacing.sm, paddingBottom: spacing.sm },
+  tab: { paddingHorizontal: spacing.md, paddingVertical: 8, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, flexShrink: 0 },
+  tabText: { fontSize: 13, fontWeight: "600" },
+
+  card: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, padding: spacing.md, marginBottom: spacing.md },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.xs },
+  rowLbl: { flex: 1, fontSize: 15, fontWeight: "600" },
+
+  field: { marginBottom: spacing.sm },
+  fieldLbl: { fontSize: 11, fontWeight: "700", letterSpacing: 0.5, marginBottom: 4, textTransform: "uppercase" },
+  fieldInput: { borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: spacing.md, paddingVertical: 10, fontSize: 15 },
+
+  groupLbl: { fontSize: 11, fontWeight: "700", letterSpacing: 0.7, marginTop: spacing.md, marginBottom: spacing.xs },
+
+  dedRow: { flexDirection: "row", alignItems: "center", paddingVertical: spacing.sm, gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  dedName: { fontSize: 14, fontWeight: "600" },
+  dedKind: { fontSize: 11, marginTop: 1 },
+  dedInput: { width: 76, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 6, textAlign: "center", fontSize: 13 },
+
+  dutyRow: { flexDirection: "row", alignItems: "center", paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  dutySwatch: { width: 56, height: 36, borderRadius: 6, alignItems: "center", justifyContent: "center" },
+  dutyChip: { fontSize: 12, fontWeight: "800" },
+  dutyLabel: { fontSize: 14, fontWeight: "600" },
+  dutyLabelInput: { fontSize: 14, fontWeight: "600", paddingVertical: 0, paddingHorizontal: 0 },
+  dutyMeta: { fontSize: 11, marginTop: 1 },
+  dedNameInput: { fontSize: 14, fontWeight: "600", paddingVertical: 0, paddingHorizontal: 0 },
+  addRowBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 12, borderWidth: 1, borderRadius: radius.sm, borderStyle: "dashed", marginTop: spacing.sm },
+  addRowText: { fontSize: 13, fontWeight: "600" },
+  helpText: { fontSize: 11, marginTop: spacing.sm, fontStyle: "italic" },
+});
+
+// ---------- New Duty Modal ----------
+function NewDutyModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const theme = useTheme();
+  const [code, setCode] = useState("");
+  const [label, setLabel] = useState("");
+  const [hours, setHours] = useState("11.08");
+  const [multiplier, setMultiplier] = useState("1");
+  const [shiftType, setShiftType] = useState<"day" | "night" | "off">("day");
+  const [color, setColor] = useState(DUTY_COLORS.day);
+  const [applyMeal, setApplyMeal] = useState(true);
+  const [applyEvening, setApplyEvening] = useState(true);
+  const [applyNight, setApplyNight] = useState(false);
+  const [applyCharge, setApplyCharge] = useState(true);
+  const [applyWeekend, setApplyWeekend] = useState(true);
+  const [applyStat, setApplyStat] = useState(true);
+  const [isPaid, setIsPaid] = useState(true);
+
+  useEffect(() => {
+    if (visible) {
+      setCode(""); setLabel(""); setHours("11.08"); setMultiplier("1"); setShiftType("day");
+      setColor(DUTY_COLORS.day);
+      setApplyMeal(true); setApplyEvening(true); setApplyNight(false); setApplyCharge(true); setApplyWeekend(true); setApplyStat(true); setIsPaid(true);
+    }
+  }, [visible]);
+
+  function save() {
+    const id = code.trim().toUpperCase();
+    if (!id || !label.trim()) return;
+    const duty: DutyCode = {
+      id,
+      code: id,
+      label: label.trim(),
+      color,
+      textColor: "#FFFFFF",
+      hours: parseFloat(hours) || 0,
+      isPaid,
+      multiplier: parseFloat(multiplier) || 1,
+      shiftType,
+      isLPN: false,
+      applyMeal, applyEvening, applyNight, applyCharge, applyWeekend, applyStat,
+    };
+    actions.addDutyCode(duty);
+    onClose();
+  }
+
+  const palette = Object.values(DUTY_COLORS);
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
+        <Pressable style={[ndStyles.backdrop, { backgroundColor: theme.overlay }]} onPress={onClose}>
+          <Pressable style={[ndStyles.sheet, { backgroundColor: theme.bgSecondary }]} onPress={(e) => e.stopPropagation()}>
+            <View style={ndStyles.handle} />
+            <View style={ndStyles.header}>
+              <Text style={[ndStyles.title, { color: theme.text }]}>New Duty Code</Text>
+              <Pressable onPress={onClose} hitSlop={12} testID="new-duty-close">
+                <Ionicons name="close" size={22} color={theme.textSecondary} />
+              </Pressable>
+            </View>
+            <ScrollView contentContainerStyle={ndStyles.body}>
+              <NLbl t={theme}>Code (short, e.g. ORI)</NLbl>
+              <TextInput value={code} onChangeText={setCode} autoCapitalize="characters" maxLength={5} style={[ndStyles.input, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]} testID="new-duty-code" />
+
+              <NLbl t={theme}>Description</NLbl>
+              <TextInput value={label} onChangeText={setLabel} placeholder="e.g. Orientation" placeholderTextColor={theme.textTertiary} style={[ndStyles.input, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]} testID="new-duty-label" />
+
+              <View style={ndStyles.row2}>
+                <View style={{ flex: 1 }}>
+                  <NLbl t={theme}>Hours</NLbl>
+                  <TextInput value={hours} onChangeText={setHours} keyboardType="decimal-pad" style={[ndStyles.input, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]} testID="new-duty-hours" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <NLbl t={theme}>Multiplier (×)</NLbl>
+                  <TextInput value={multiplier} onChangeText={setMultiplier} keyboardType="decimal-pad" style={[ndStyles.input, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]} testID="new-duty-mult" />
+                </View>
+              </View>
+
+              <NLbl t={theme}>Shift Type</NLbl>
+              <View style={ndStyles.chipRow}>
+                {(["day", "night", "off"] as const).map((s) => (
+                  <Pressable key={s} onPress={() => setShiftType(s)} style={[ndStyles.chip, { backgroundColor: shiftType === s ? theme.text : theme.bgTertiary, borderColor: theme.border }]} testID={`new-duty-shift-${s}`}>
+                    <Text style={{ color: shiftType === s ? theme.bg : theme.text, fontWeight: "600", fontSize: 13 }}>{s.toUpperCase()}</Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              <NLbl t={theme}>Color</NLbl>
+              <View style={ndStyles.colorRow}>
+                {palette.map((c) => (
+                  <Pressable key={c} onPress={() => setColor(c)} style={[ndStyles.swatch, { backgroundColor: c, borderColor: c === color ? "#FFFFFF" : "transparent" }]} testID={`new-duty-color-${c}`} />
+                ))}
+              </View>
+
+              <NLbl t={theme}>Premiums to apply</NLbl>
+              <ToggleRow label="Paid shift (counts toward gross)" value={isPaid} onChange={setIsPaid} theme={theme} />
+              <ToggleRow label="Meal premium" value={applyMeal} onChange={setApplyMeal} theme={theme} />
+              <ToggleRow label="Evening premium" value={applyEvening} onChange={setApplyEvening} theme={theme} />
+              <ToggleRow label="Night premium" value={applyNight} onChange={setApplyNight} theme={theme} />
+              <ToggleRow label="Charge premium" value={applyCharge} onChange={setApplyCharge} theme={theme} />
+              <ToggleRow label="Weekend premium" value={applyWeekend} onChange={setApplyWeekend} theme={theme} />
+              <ToggleRow label="Stat holiday pay" value={applyStat} onChange={setApplyStat} theme={theme} />
+
+              <Pressable onPress={save} style={[ndStyles.saveBtn, { backgroundColor: theme.brand, opacity: code.trim() && label.trim() ? 1 : 0.5 }]} disabled={!code.trim() || !label.trim()} testID="new-duty-save">
+                <Text style={ndStyles.saveText}>Add duty code</Text>
+              </Pressable>
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+function NLbl({ children, t }: { children: React.ReactNode; t: ReturnType<typeof useTheme> }) {
+  return <Text style={[ndStyles.label, { color: t.textTertiary }]}>{children}</Text>;
+}
+
+function ToggleRow({ label, value, onChange, theme }: { label: string; value: boolean; onChange: (v: boolean) => void; theme: ReturnType<typeof useTheme> }) {
+  return (
+    <View style={[ndStyles.toggleRow, { borderColor: theme.divider }]}>
+      <Text style={[ndStyles.toggleLbl, { color: theme.text }]}>{label}</Text>
+      <Switch value={value} onValueChange={onChange} />
+    </View>
+  );
+}
+
+const ndStyles = StyleSheet.create({
+  backdrop: { flex: 1, justifyContent: "flex-end" },
+  sheet: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingBottom: spacing.xl, maxHeight: "92%" },
+  handle: { alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: "#666", marginTop: spacing.sm, marginBottom: spacing.sm },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
+  title: { fontSize: 18, fontWeight: "700" },
+  body: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
+  label: { fontSize: 11, fontWeight: "700", letterSpacing: 0.5, marginTop: spacing.md, marginBottom: spacing.xs, textTransform: "uppercase" },
+  input: { borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.md, fontSize: 16 },
+  row2: { flexDirection: "row", gap: spacing.md },
+  chipRow: { flexDirection: "row", gap: spacing.sm },
+  chip: { paddingHorizontal: spacing.md, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1 },
+  colorRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  swatch: { width: 34, height: 34, borderRadius: 17, borderWidth: 2 },
+  toggleRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  toggleLbl: { fontSize: 14, flex: 1 },
+  saveBtn: { marginTop: spacing.xl, paddingVertical: spacing.md, borderRadius: radius.md, alignItems: "center" },
+  saveText: { color: "#FFFFFF", fontWeight: "700", fontSize: 15 },
+});

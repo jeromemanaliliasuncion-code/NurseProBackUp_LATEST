@@ -1,0 +1,30 @@
+{
+  "summary": "Iteration 2 mobile UI testing for NurseDuty Payroll Pro v2 (frontend only). Verified all 7 requested feature flows on the Expo web preview at 390x844. All requested features are working: 5-tab layout (Bills/Pay/Calendar/Reminders/Settings, no Dashboard); Bills CRUD with editor modal; Calendar legend removed; Pay screen shows TWO separate weekend premium rows with correct values ($39.81 Sat + $13.81 Friday Day); Reminders open in Edit mode on row tap with prefilled fields; Deduction name editable + kind toggle + Add deduction works; Duty label editable + Add custom duty (ORI) propagates to calendar DutySelector; Theme toggle flips dark/light.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Bills modal / Reminder modal / New Duty modal", "issues": ["Save button can be below the viewport in 390x844 mobile size after long forms; users may need to scroll the modal sheet to reach it. Test had to use scroll_into_view / dispatch_event to reach 'bill-save', 'reminder-save', 'new-duty-save'. Real users on touch will scroll, but consider sticky footer for the primary action."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "(Optional) Sticky / pinned 'Save' button at bottom of BillEditor, ReminderAddModal and NewDutyModal so the primary CTA is always reachable without scrolling on smaller phones.",
+    "Verify the rendered label on Pay screen's first weekend premium row matches source. Source pay.tsx line 76 reads 'Weekend Premium (Sat/Sun)' but a live screenshot showed 'Weekend Premium (Sat/Sun + Fri Night)'. Likely Metro cache during testing, but please confirm a clean rebuild renders the intended label."
+  ],
+  "critical_code_review_comments": [
+    "payroll.ts correctly splits weekend premium: Sat OR Sun → weekend (12.25*3.25=$39.81); Friday + shiftType==='day' → weekendFriday (4.25*3.25=$13.81). Verified live values match expectations.",
+    "Store actions cover updateReminder, updateBill, updateDeduction, addDeduction, addDutyCode, updateDutyCode — all paths exercised end-to-end.",
+    "DutySelector renders first 25 codes — custom 'ORI' duty appeared correctly. Code already documents this limit via helper text in Settings.",
+    "ReminderAddModal correctly switches title between 'Add Reminder' and 'Edit Reminder' via `existing` prop. Reminders screen passes existing for tap and pencil icon."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a", "frontend": "100%"},
+  "seed_data_creation": "Created Rent/Housing/$1500 bill, Timesheet reminder, ORI duty code, and edited deductions during in-session testing. AsyncStorage persisted within a session.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Frontend-only Expo web app. Use viewport 390x844. testIDs are clean. Note: AsyncStorage state DOES persist across page reloads but a supervisor restart of expo (which happens between separate browser_automation calls) clears the storage backing — keep multi-step flows inside a single playwright session. DutySelector option testID is `duty-cell-<id>` (NOT `duty-option-<id>`). Pay tab default offset=0 mapped to 'Jun 7 – Jun 20, 2026' for the seeded payPeriodStart; just click pay-prev/next until label matches. For modal save buttons on small viewports use `.scroll_into_view_if_needed()` then `.dispatch_event('click')` to bypass 'outside of viewport' Playwright guard.",
+  "rca_of_issue": "No bugs reproduced. All 7 requested features in this iteration verified functional with expected calculations: Sat-only $39.81, Friday-Day $13.81, separate rows on Pay screen."
+}

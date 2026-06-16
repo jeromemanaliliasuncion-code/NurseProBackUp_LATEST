@@ -1,0 +1,150 @@
+import React, { useMemo, useState } from "react";
+import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { useTheme, spacing, radius } from "@/src/theme";
+import { useAppStore } from "@/src/store/app-store";
+import { calculatePay, formatCurrency, formatHours } from "@/src/utils/payroll";
+import { getPayPeriod, periodLabel, toISODate, addDays } from "@/src/utils/dates";
+
+export default function PayScreen() {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const settings = useAppStore((s) => s.settings);
+  const dutyCodes = useAppStore((s) => s.dutyCodes);
+  const entries = useAppStore((s) => s.entries);
+  const holidays = useAppStore((s) => s.holidays);
+
+  const [offset, setOffset] = useState(0); // 0 = current period
+
+  const period = useMemo(() => {
+    const baseDate = addDays(new Date(), offset * 14);
+    return getPayPeriod(baseDate, settings.employer.payPeriodStart, settings.employer.payFrequency);
+  }, [offset, settings.employer.payPeriodStart, settings.employer.payFrequency]);
+
+  const breakdown = useMemo(
+    () => calculatePay(toISODate(period.start), toISODate(period.end), entries, dutyCodes, holidays, settings),
+    [period, entries, dutyCodes, holidays, settings],
+  );
+
+  return (
+    <View style={[styles.container, { backgroundColor: theme.bg, paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        <Text style={[styles.title, { color: theme.text }]} testID="pay-title">Pay</Text>
+      </View>
+
+      <View style={styles.periodNav}>
+        <Pressable onPress={() => setOffset(offset - 1)} style={[styles.navBtn, { backgroundColor: theme.bgSecondary }]} testID="pay-prev">
+          <Ionicons name="chevron-back" size={18} color={theme.text} />
+        </Pressable>
+        <View style={styles.periodMid}>
+          <Text style={[styles.periodLabel, { color: theme.textTertiary }]}>Pay Period</Text>
+          <Text style={[styles.periodText, { color: theme.text }]} testID="pay-period-label">{periodLabel(period)}</Text>
+        </View>
+        <Pressable onPress={() => setOffset(offset + 1)} style={[styles.navBtn, { backgroundColor: theme.bgSecondary }]} testID="pay-next">
+          <Ionicons name="chevron-forward" size={18} color={theme.text} />
+        </Pressable>
+      </View>
+
+      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
+        <View style={[styles.heroCard, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
+          <Text style={[styles.heroLabel, { color: theme.textTertiary }]}>Estimated Net Pay</Text>
+          <Text style={[styles.heroNet, { color: theme.text }]} testID="pay-net">{formatCurrency(breakdown.net)}</Text>
+          <View style={styles.heroRow}>
+            <View style={styles.heroItem}>
+              <Text style={[styles.heroSmallLbl, { color: theme.textTertiary }]}>Gross</Text>
+              <Text style={[styles.heroSmallVal, { color: theme.text }]} testID="pay-gross">{formatCurrency(breakdown.gross)}</Text>
+            </View>
+            <View style={[styles.heroDivider, { backgroundColor: theme.border }]} />
+            <View style={styles.heroItem}>
+              <Text style={[styles.heroSmallLbl, { color: theme.textTertiary }]}>Hours</Text>
+              <Text style={[styles.heroSmallVal, { color: theme.text }]}>{formatHours(breakdown.hours.total)}</Text>
+            </View>
+          </View>
+        </View>
+
+        <Section title="Earnings" theme={theme}>
+          <Row theme={theme} label="Regular Pay" right={formatCurrency(breakdown.earnings.regular)} sub={formatHours(breakdown.hours.regular)} />
+          {breakdown.earnings.overtime > 0 && <Row theme={theme} label="Overtime (OT)" right={formatCurrency(breakdown.earnings.overtime)} sub={formatHours(breakdown.hours.overtime)} />}
+          {breakdown.earnings.notice > 0 && <Row theme={theme} label="Notice of Change (D94/N94)" right={formatCurrency(breakdown.earnings.notice)} sub={formatHours(breakdown.hours.notice)} />}
+          {breakdown.earnings.stat > 0 && <Row theme={theme} label="Stat Holiday Pay" right={formatCurrency(breakdown.earnings.stat)} sub={formatHours(breakdown.hours.stat)} />}
+          {breakdown.earnings.superStat > 0 && <Row theme={theme} label="Super Stat Pay" right={formatCurrency(breakdown.earnings.superStat)} sub={formatHours(breakdown.hours.superStat)} />}
+        </Section>
+
+        <Section title="Premiums" theme={theme}>
+          <Row theme={theme} label="Weekend Premium (Sat/Sun + Fri Night)" right={formatCurrency(breakdown.earnings.weekend)} />
+          <Row theme={theme} label="Friday Day Weekend Premium" right={formatCurrency(breakdown.earnings.weekendFriday)} />
+          <Row theme={theme} label="Meal Premium" right={formatCurrency(breakdown.earnings.meal)} />
+          <Row theme={theme} label="Evening Premium" right={formatCurrency(breakdown.earnings.evening)} />
+          <Row theme={theme} label="Night Premium" right={formatCurrency(breakdown.earnings.night)} />
+          <Row theme={theme} label="Charge Premium" right={formatCurrency(breakdown.earnings.charge)} />
+        </Section>
+
+        <Section title="Deductions" theme={theme}>
+          {breakdown.deductions.map((d) => (
+            <Row key={d.id} theme={theme} label={d.name} right={`- ${formatCurrency(d.amount)}`} highlight={theme.error} />
+          ))}
+          <Row theme={theme} label="Total Deductions" right={`- ${formatCurrency(breakdown.totalDeductions)}`} bold highlight={theme.error} />
+        </Section>
+
+        <View style={[styles.totalCard, { backgroundColor: theme.text }]}>
+          <Text style={[styles.totalLbl, { color: theme.bg }]}>Net Pay</Text>
+          <Text style={[styles.totalVal, { color: theme.bg }]} testID="pay-net-total">{formatCurrency(breakdown.net)}</Text>
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+function Section({ title, theme, children }: { title: string; theme: ReturnType<typeof useTheme>; children: React.ReactNode }) {
+  return (
+    <View style={[styles.section, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
+      <Text style={[styles.sectionTitle, { color: theme.textTertiary }]}>{title.toUpperCase()}</Text>
+      {children}
+    </View>
+  );
+}
+
+function Row({ theme, label, right, sub, bold, highlight }: { theme: ReturnType<typeof useTheme>; label: string; right: string; sub?: string; bold?: boolean; highlight?: string }) {
+  return (
+    <View style={[styles.row, { borderColor: theme.divider }]}>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.rowLabel, { color: theme.text, fontWeight: bold ? "700" : "500" }]}>{label}</Text>
+        {sub && <Text style={[styles.rowSub, { color: theme.textTertiary }]}>{sub}</Text>}
+      </View>
+      <Text style={[styles.rowVal, { color: highlight ?? theme.text, fontWeight: bold ? "700" : "600" }]}>{right}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm },
+  title: { fontSize: 28, fontWeight: "800", letterSpacing: -0.5 },
+  periodNav: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md },
+  navBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  periodMid: { flex: 1, alignItems: "center" },
+  periodLabel: { fontSize: 10, fontWeight: "600", letterSpacing: 0.5, textTransform: "uppercase" },
+  periodText: { fontSize: 15, fontWeight: "700" },
+
+  heroCard: { borderRadius: radius.lg, padding: spacing.lg, borderWidth: StyleSheet.hairlineWidth, marginBottom: spacing.lg },
+  heroLabel: { fontSize: 11, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.6 },
+  heroNet: { fontSize: 42, fontWeight: "800", letterSpacing: -1, marginTop: 4 },
+  heroRow: { flexDirection: "row", marginTop: spacing.md, alignItems: "center" },
+  heroItem: { flex: 1 },
+  heroDivider: { width: 1, height: 28, marginHorizontal: spacing.lg },
+  heroSmallLbl: { fontSize: 10, textTransform: "uppercase", letterSpacing: 0.5 },
+  heroSmallVal: { fontSize: 16, fontWeight: "700", marginTop: 2 },
+
+  section: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, marginBottom: spacing.md, paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xs },
+  sectionTitle: { fontSize: 10, fontWeight: "700", letterSpacing: 0.7, paddingVertical: spacing.xs },
+  row: { flexDirection: "row", alignItems: "center", paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  rowLabel: { fontSize: 14 },
+  rowSub: { fontSize: 11, marginTop: 1 },
+  rowVal: { fontSize: 14 },
+
+  totalCard: { borderRadius: radius.md, padding: spacing.lg, flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: spacing.sm },
+  totalLbl: { fontSize: 14, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5 },
+  totalVal: { fontSize: 24, fontWeight: "800" },
+});
