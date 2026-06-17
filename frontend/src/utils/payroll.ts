@@ -68,6 +68,7 @@ export function calculatePay(
 
     const entry = entries.find((e) => e.date === iso);
     const enabledExtras = new Set(entry?.extraPremiums ?? []);
+    const disabled = new Set(entry?.disabledAutos ?? []);
 
     const date = fromISO(iso);
     const nextDate = addDays(date, 1);
@@ -138,32 +139,29 @@ export function calculatePay(
     hours.total += duty.hours;
     if (duty.shiftType === "night") hours.nightShifts += 1;
 
-    // Premiums (apply only if shift toggles allow)
-    if (duty.applyMeal) {
+    // Premiums (apply only if shift toggles allow AND user hasn't disabled it per-shift)
+    if (duty.applyMeal && !disabled.has("meal")) {
       earnings.meal += differentials.meal.hours * baseRate;
     }
-    if (duty.applyEvening) {
+    if (duty.applyEvening && !disabled.has("evening")) {
       earnings.evening += differentials.evening.hours * differentials.evening.rate;
     }
-    if (duty.applyNight) {
+    if (duty.applyNight && !disabled.has("night")) {
       earnings.night += differentials.night.hours * differentials.night.rate;
     }
-    if (duty.applyCharge) {
+    if (duty.applyCharge && !disabled.has("charge")) {
       earnings.charge += differentials.charge.hours * differentials.charge.rate;
     }
-    if (duty.applyWeekend) {
+    if (duty.applyWeekend && !disabled.has("weekend")) {
       const sat = date.getDay() === 6;
       const sun = date.getDay() === 0;
       const fri = isFriday(date);
       const fridayDay = fri && duty.shiftType === "day";
       const fridayNight = fri && duty.shiftType === "night";
-      // Saturday + Sunday (any shift) = full weekend premium 12.25h × $3.25
-      // Friday NIGHT shift = full weekend premium (night extends into Saturday)
       if (sat || sun || fridayNight) {
         earnings.weekend += differentials.weekendFull.hours * differentials.weekendFull.rate;
         hours.weekendShifts += 1;
       } else if (fridayDay) {
-        // Friday DAY shift = Friday evening portion only (4.25h × $3.25)
         earnings.weekendFriday += differentials.weekendFridayEvening.hours * differentials.weekendFridayEvening.rate;
       }
     }
@@ -186,6 +184,10 @@ export function calculatePay(
     .filter((c) => c.amount > 0);
   const customTotal = customPremiums.reduce((s, c) => s + c.amount, 0);
 
+  // Pay In Lieu — editable extra salary tied to this pay period (start date)
+  const periodKey = startISO; // caller passes period start
+  const payInLieu = settings.payInLieu?.[periodKey] ?? 0;
+
   const gross =
     earnings.regular +
     earnings.overtime +
@@ -198,7 +200,8 @@ export function calculatePay(
     earnings.evening +
     earnings.night +
     earnings.charge +
-    customTotal;
+    customTotal +
+    payInLieu;
 
   // Deductions
   const dedRows = deductions
@@ -214,6 +217,7 @@ export function calculatePay(
   return {
     hours,
     earnings,
+    payInLieu,
     gross,
     customPremiums,
     deductions: dedRows,

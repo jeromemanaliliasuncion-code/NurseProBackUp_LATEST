@@ -6,7 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme, spacing, radius } from "@/src/theme";
 import { useAppStore, actions } from "@/src/store/app-store";
 import { DutyCode } from "@/src/types";
-import { DUTY_COLORS } from "@/src/data/defaults";
+import { DUTY_COLORS, COLOR_PALETTE } from "@/src/data/defaults";
 import { NumericInput } from "@/src/components/NumericInput";
 
 export default function SettingsScreen() {
@@ -15,7 +15,7 @@ export default function SettingsScreen() {
   const settings = useAppStore((s) => s.settings);
   const dutyCodes = useAppStore((s) => s.dutyCodes);
 
-  const [section, setSection] = useState<"general" | "rates" | "diff" | "deduct" | "duty">("general");
+  const [section, setSection] = useState<"general" | "rates" | "diff" | "deduct" | "duty" | "holidays">("general");
   const [newDutyOpen, setNewDutyOpen] = useState(false);
 
   return (
@@ -24,13 +24,14 @@ export default function SettingsScreen() {
         <Text style={[styles.title, { color: theme.text }]} testID="settings-title">Settings</Text>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRow}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabScroll} contentContainerStyle={styles.tabRow}>
         {[
           { k: "general", l: "Profile" },
           { k: "rates", l: "Rates" },
           { k: "diff", l: "Premiums" },
           { k: "deduct", l: "Deductions" },
           { k: "duty", l: "Duty Codes" },
+          { k: "holidays", l: "Holidays" },
         ].map((t) => {
           const active = section === t.k;
           return (
@@ -82,25 +83,31 @@ export default function SettingsScreen() {
         {section === "diff" && (
           <View style={[styles.card, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
             <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>MEAL · uses base rate</Text>
+            <NameField theme={theme} label="Label" value={settings.differentials.meal.label} onChange={(v) => actions.updateDifferentials({ meal: { ...settings.differentials.meal, label: v } })} />
             <NumField theme={theme} label="Hours" value={settings.differentials.meal.hours} onChange={(n) => actions.updateDifferentials({ meal: { ...settings.differentials.meal, hours: n } })} testID="f-meal-h" />
 
             <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>EVENING</Text>
+            <NameField theme={theme} label="Label" value={settings.differentials.evening.label} onChange={(v) => actions.updateDifferentials({ evening: { ...settings.differentials.evening, label: v } })} />
             <NumField theme={theme} label="Hours" value={settings.differentials.evening.hours} onChange={(n) => actions.updateDifferentials({ evening: { ...settings.differentials.evening, hours: n } })} testID="f-ev-h" />
             <NumField theme={theme} label="Rate ($/hr)" value={settings.differentials.evening.rate} onChange={(n) => actions.updateDifferentials({ evening: { ...settings.differentials.evening, rate: n } })} testID="f-ev-r" />
 
             <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>NIGHT</Text>
+            <NameField theme={theme} label="Label" value={settings.differentials.night.label} onChange={(v) => actions.updateDifferentials({ night: { ...settings.differentials.night, label: v } })} />
             <NumField theme={theme} label="Hours" value={settings.differentials.night.hours} onChange={(n) => actions.updateDifferentials({ night: { ...settings.differentials.night, hours: n } })} testID="f-ni-h" />
             <NumField theme={theme} label="Rate ($/hr)" value={settings.differentials.night.rate} onChange={(n) => actions.updateDifferentials({ night: { ...settings.differentials.night, rate: n } })} testID="f-ni-r" />
 
             <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>CHARGE</Text>
+            <NameField theme={theme} label="Label" value={settings.differentials.charge.label} onChange={(v) => actions.updateDifferentials({ charge: { ...settings.differentials.charge, label: v } })} />
             <NumField theme={theme} label="Hours" value={settings.differentials.charge.hours} onChange={(n) => actions.updateDifferentials({ charge: { ...settings.differentials.charge, hours: n } })} testID="f-ch-h" />
             <NumField theme={theme} label="Rate ($/hr)" value={settings.differentials.charge.rate} onChange={(n) => actions.updateDifferentials({ charge: { ...settings.differentials.charge, rate: n } })} testID="f-ch-r" />
 
             <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>WEEKEND FRIDAY (DAY SHIFT)</Text>
+            <NameField theme={theme} label="Label" value={settings.differentials.weekendFridayEvening.label} onChange={(v) => actions.updateDifferentials({ weekendFridayEvening: { ...settings.differentials.weekendFridayEvening, label: v } })} />
             <NumField theme={theme} label="Hours" value={settings.differentials.weekendFridayEvening.hours} onChange={(n) => actions.updateDifferentials({ weekendFridayEvening: { ...settings.differentials.weekendFridayEvening, hours: n } })} testID="f-fri-h" />
             <NumField theme={theme} label="Rate ($/hr)" value={settings.differentials.weekendFridayEvening.rate} onChange={(n) => actions.updateDifferentials({ weekendFridayEvening: { ...settings.differentials.weekendFridayEvening, rate: n } })} testID="f-fri-r" />
 
-            <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>WEEKEND FULL (SAT/SUN)</Text>
+            <Text style={[styles.groupLbl, { color: theme.textTertiary }]}>WEEKEND FULL (FRI NIGHT / SAT / SUN)</Text>
+            <NameField theme={theme} label="Label" value={settings.differentials.weekendFull.label} onChange={(v) => actions.updateDifferentials({ weekendFull: { ...settings.differentials.weekendFull, label: v } })} />
             <NumField theme={theme} label="Hours" value={settings.differentials.weekendFull.hours} onChange={(n) => actions.updateDifferentials({ weekendFull: { ...settings.differentials.weekendFull, hours: n } })} testID="f-wk-h" />
             <NumField theme={theme} label="Rate ($/hr)" value={settings.differentials.weekendFull.rate} onChange={(n) => actions.updateDifferentials({ weekendFull: { ...settings.differentials.weekendFull, rate: n } })} testID="f-wk-r" />
 
@@ -214,28 +221,37 @@ export default function SettingsScreen() {
           <View style={[styles.card, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
             {dutyCodes.map((c) => (
               <View key={c.id} style={[styles.dutyRow, { borderColor: theme.divider }]} testID={`duty-edit-${c.id}`}>
-                <View style={[styles.dutySwatch, { backgroundColor: c.color }]}>
-                  <Text style={[styles.dutyChip, { color: c.textColor }]}>{c.code}</Text>
+                <View style={{ flex: 1 }}>
+                  <View style={styles.dutyTopRow}>
+                    <View style={[styles.dutySwatch, { backgroundColor: c.color }]}>
+                      <Text style={[styles.dutyChip, { color: c.textColor }]}>{c.code}</Text>
+                    </View>
+                    <TextInput
+                      value={c.label}
+                      onChangeText={(v) => actions.updateDutyCode(c.id, { label: v })}
+                      style={[styles.dutyLabelInput, { color: theme.text }]}
+                      testID={`duty-label-${c.id}`}
+                    />
+                    <NumericInput
+                      value={c.hours}
+                      onChangeNumber={(n) => actions.updateDutyCode(c.id, { hours: n })}
+                      style={[styles.dedInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]}
+                    />
+                    <Pressable onPress={() => actions.removeDutyCode(c.id)} hitSlop={8} testID={`duty-delete-${c.id}`}>
+                      <Ionicons name="close-circle" size={20} color={theme.textTertiary} />
+                    </Pressable>
+                  </View>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingTop: 6 }}>
+                    {COLOR_PALETTE.map((col) => (
+                      <Pressable
+                        key={col}
+                        onPress={() => actions.updateDutyCode(c.id, { color: col })}
+                        style={[styles.colorDot, { backgroundColor: col, borderColor: col === c.color ? "#FFFFFF" : "transparent" }]}
+                        testID={`duty-color-${c.id}-${col}`}
+                      />
+                    ))}
+                  </ScrollView>
                 </View>
-                <View style={{ flex: 1, marginLeft: spacing.md }}>
-                  <TextInput
-                    value={c.label}
-                    onChangeText={(v) => actions.updateDutyCode(c.id, { label: v })}
-                    style={[styles.dutyLabelInput, { color: theme.text }]}
-                    testID={`duty-label-${c.id}`}
-                  />
-                  <Text style={[styles.dutyMeta, { color: theme.textTertiary }]}>
-                    {c.hours}h · ×{c.multiplier} · {c.shiftType.toUpperCase()}
-                  </Text>
-                </View>
-                <NumericInput
-                  value={c.hours}
-                  onChangeNumber={(n) => actions.updateDutyCode(c.id, { hours: n })}
-                  style={[styles.dedInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]}
-                />
-                <Pressable onPress={() => actions.removeDutyCode(c.id)} hitSlop={8} testID={`duty-delete-${c.id}`}>
-                  <Ionicons name="close-circle" size={20} color={theme.textTertiary} />
-                </Pressable>
               </View>
             ))}
             <Pressable
@@ -246,10 +262,11 @@ export default function SettingsScreen() {
               <Ionicons name="add" size={18} color={theme.text} />
               <Text style={[styles.addRowText, { color: theme.text }]}>Add custom duty code</Text>
             </Pressable>
-            <Text style={[styles.helpText, { color: theme.textTertiary }]}>
-              Duty selector uses the first 25 codes. Customize for new shift types as needed.
-            </Text>
           </View>
+        )}
+
+        {section === "holidays" && (
+          <HolidaysSection theme={theme} />
         )}
       </ScrollView>
 
@@ -289,14 +306,79 @@ function NumField({ theme, label, value, onChange, testID }: { theme: ReturnType
   );
 }
 
+function NameField({ theme, label, value, onChange }: { theme: ReturnType<typeof useTheme>; label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <View style={styles.field}>
+      <Text style={[styles.fieldLbl, { color: theme.textTertiary }]}>{label}</Text>
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        placeholderTextColor={theme.textTertiary}
+        style={[styles.fieldInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]}
+      />
+    </View>
+  );
+}
+
+function HolidaysSection({ theme }: { theme: ReturnType<typeof useTheme> }) {
+  const holidays = useAppStore((s) => s.holidays);
+  const [newName, setNewName] = useState("");
+  const [newDate, setNewDate] = useState("");
+
+  function addNew() {
+    const date = newDate.trim();
+    if (!newName.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    actions.addHoliday({ id: `h-${Date.now()}`, name: newName.trim(), date, type: "regular", province: "FED" });
+    setNewName(""); setNewDate("");
+  }
+
+  return (
+    <View style={[styles.card, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
+      <Text style={[styles.helpText, { color: theme.textTertiary, marginBottom: 8 }]}>
+        Canadian Federal holidays preloaded. Mark each as Stat or Super Stat per your collective agreement.
+      </Text>
+      {holidays
+        .slice()
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .map((h) => (
+          <View key={h.id} style={[styles.holRow, { borderColor: theme.divider }]} testID={`hol-${h.id}`}>
+            <View style={{ flex: 1 }}>
+              <TextInput value={h.name} onChangeText={(v) => actions.updateHoliday(h.id, { name: v })} style={[styles.dedNameInput, { color: theme.text }]} testID={`hol-name-${h.id}`} />
+              <TextInput value={h.date} onChangeText={(v) => actions.updateHoliday(h.id, { date: v })} style={[styles.holDate, { color: theme.textTertiary }]} testID={`hol-date-${h.id}`} placeholder="YYYY-MM-DD" placeholderTextColor={theme.textTertiary} />
+            </View>
+            <Pressable
+              onPress={() => actions.updateHoliday(h.id, { type: h.type === "super" ? "regular" : "super" })}
+              style={[styles.holTypeChip, { backgroundColor: h.type === "super" ? theme.error : theme.warning }]}
+              testID={`hol-type-${h.id}`}
+            >
+              <Text style={styles.holTypeText}>{h.type === "super" ? "SUPER" : "STAT"}</Text>
+            </Pressable>
+            <Pressable onPress={() => actions.removeHoliday(h.id)} hitSlop={8} testID={`hol-delete-${h.id}`}>
+              <Ionicons name="close-circle" size={20} color={theme.textTertiary} />
+            </Pressable>
+          </View>
+        ))}
+      <View style={[styles.holRow, { borderColor: theme.divider }]}>
+        <TextInput value={newName} onChangeText={setNewName} placeholder="New holiday name" placeholderTextColor={theme.textTertiary} style={[styles.fieldInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border, flex: 1 }]} testID="hol-new-name" />
+        <TextInput value={newDate} onChangeText={setNewDate} placeholder="YYYY-MM-DD" placeholderTextColor={theme.textTertiary} style={[styles.fieldInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border, width: 130 }]} testID="hol-new-date" />
+      </View>
+      <Pressable onPress={addNew} style={[styles.addRowBtn, { borderColor: theme.borderStrong }]} testID="hol-add">
+        <Ionicons name="add" size={18} color={theme.text} />
+        <Text style={[styles.addRowText, { color: theme.text }]}>Add holiday</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm },
   title: { fontSize: 28, fontWeight: "800", letterSpacing: -0.5 },
 
-  tabRow: { paddingHorizontal: spacing.lg, gap: spacing.sm, paddingBottom: spacing.sm },
-  tab: { paddingHorizontal: spacing.md, paddingVertical: 8, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, flexShrink: 0 },
-  tabText: { fontSize: 13, fontWeight: "600" },
+  tabScroll: { maxHeight: 56, marginBottom: spacing.xs },
+  tabRow: { paddingHorizontal: spacing.lg, gap: spacing.sm, alignItems: "center", paddingVertical: 8 },
+  tab: { height: 36, minWidth: 80, paddingHorizontal: 14, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, flexShrink: 0, alignItems: "center", justifyContent: "center" },
+  tabText: { fontSize: 13, fontWeight: "600", textAlign: "center" },
 
   card: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, padding: spacing.md, marginBottom: spacing.md },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.xs },
@@ -329,6 +411,12 @@ const styles = StyleSheet.create({
   cpInput: { width: 70, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 6, textAlign: "center", fontSize: 13 },
   cpMeta: { fontSize: 11 },
   cpAuto: { fontSize: 11, marginTop: 2, fontWeight: "600" },
+  dutyTopRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  colorDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2 },
+  holRow: { flexDirection: "row", alignItems: "center", paddingVertical: spacing.sm, gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  holDate: { fontSize: 12, paddingVertical: 0, marginTop: 2 },
+  holTypeChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6 },
+  holTypeText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800", letterSpacing: 0.5 },
 });
 
 // ---------- New Duty Modal ----------

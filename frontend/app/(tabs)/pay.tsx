@@ -4,9 +4,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTheme, spacing, radius } from "@/src/theme";
-import { useAppStore } from "@/src/store/app-store";
+import { useAppStore, actions } from "@/src/store/app-store";
 import { calculatePay, formatCurrency, formatHours } from "@/src/utils/payroll";
 import { getPayPeriod, periodLabel, toISODate, addDays } from "@/src/utils/dates";
+import { ProfileHeader } from "@/src/components/ProfileHeader";
+import { NumericInput } from "@/src/components/NumericInput";
 
 export default function PayScreen() {
   const theme = useTheme();
@@ -16,23 +18,30 @@ export default function PayScreen() {
   const entries = useAppStore((s) => s.entries);
   const holidays = useAppStore((s) => s.holidays);
 
-  const [offset, setOffset] = useState(0); // 0 = current period
+  const [offset, setOffset] = useState(0);
 
   const period = useMemo(() => {
     const baseDate = addDays(new Date(), offset * 14);
     return getPayPeriod(baseDate, settings.employer.payPeriodStart, settings.employer.payFrequency);
   }, [offset, settings.employer.payPeriodStart, settings.employer.payFrequency]);
 
+  const startKey = toISODate(period.start);
+  const endKey = toISODate(period.end);
+
   const breakdown = useMemo(
-    () => calculatePay(toISODate(period.start), toISODate(period.end), entries, dutyCodes, holidays, settings),
-    [period, entries, dutyCodes, holidays, settings],
+    () => calculatePay(startKey, endKey, entries, dutyCodes, holidays, settings),
+    [startKey, endKey, entries, dutyCodes, holidays, settings],
   );
+
+  const diffs = settings.differentials;
 
   return (
     <View style={[styles.container, { backgroundColor: theme.bg, paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: theme.text }]} testID="pay-title">Pay</Text>
       </View>
+
+      <ProfileHeader />
 
       <View style={styles.periodNav}>
         <Pressable onPress={() => setOffset(offset - 1)} style={[styles.navBtn, { backgroundColor: theme.bgSecondary }]} testID="pay-prev">
@@ -42,6 +51,13 @@ export default function PayScreen() {
           <Text style={[styles.periodLabel, { color: theme.textTertiary }]}>Pay Period</Text>
           <Text style={[styles.periodText, { color: theme.text }]} testID="pay-period-label">{periodLabel(period)}</Text>
         </View>
+        <Pressable
+          onPress={() => setOffset(0)}
+          style={[styles.todayBtn, { backgroundColor: offset === 0 ? theme.brand : theme.bgSecondary }]}
+          testID="pay-today"
+        >
+          <Text style={[styles.todayText, { color: offset === 0 ? "#FFFFFF" : theme.text }]}>Today</Text>
+        </Pressable>
         <Pressable onPress={() => setOffset(offset + 1)} style={[styles.navBtn, { backgroundColor: theme.bgSecondary }]} testID="pay-next">
           <Ionicons name="chevron-forward" size={18} color={theme.text} />
         </Pressable>
@@ -72,13 +88,30 @@ export default function PayScreen() {
           {breakdown.earnings.superStat > 0 && <Row theme={theme} label="Super Stat Pay" right={formatCurrency(breakdown.earnings.superStat)} sub={formatHours(breakdown.hours.superStat)} />}
         </Section>
 
+        {/* Pay In Lieu — editable, above premiums */}
+        <View style={[styles.pilCard, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.pilLbl, { color: theme.textTertiary }]}>PAY IN LIEU · this period</Text>
+            <Text style={[styles.pilSub, { color: theme.textTertiary }]}>Variable extra salary — not fixed</Text>
+          </View>
+          <Text style={[styles.pilDollar, { color: theme.text }]}>$</Text>
+          <NumericInput
+            value={breakdown.payInLieu}
+            onChangeNumber={(n) => actions.setPayInLieu(startKey, n)}
+            style={[styles.pilInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]}
+            placeholder="0.00"
+            placeholderTextColor={theme.textTertiary}
+            testID="pay-in-lieu-input"
+          />
+        </View>
+
         <Section title="Premiums" theme={theme}>
-          <Row theme={theme} label="Weekend Premium (Sat/Sun)" right={formatCurrency(breakdown.earnings.weekend)} />
-          <Row theme={theme} label="Friday Day Weekend Premium" right={formatCurrency(breakdown.earnings.weekendFriday)} />
-          <Row theme={theme} label="Meal Premium" right={formatCurrency(breakdown.earnings.meal)} />
-          <Row theme={theme} label="Evening Premium" right={formatCurrency(breakdown.earnings.evening)} />
-          <Row theme={theme} label="Night Premium" right={formatCurrency(breakdown.earnings.night)} />
-          <Row theme={theme} label="Charge Premium" right={formatCurrency(breakdown.earnings.charge)} />
+          <Row theme={theme} label={`${diffs.weekendFull.label} (Sat/Sun + Fri Night)`} right={formatCurrency(breakdown.earnings.weekend)} />
+          <Row theme={theme} label={diffs.weekendFridayEvening.label + " (Fri Day)"} right={formatCurrency(breakdown.earnings.weekendFriday)} />
+          <Row theme={theme} label={diffs.meal.label} right={formatCurrency(breakdown.earnings.meal)} />
+          <Row theme={theme} label={diffs.evening.label} right={formatCurrency(breakdown.earnings.evening)} />
+          <Row theme={theme} label={diffs.night.label} right={formatCurrency(breakdown.earnings.night)} />
+          <Row theme={theme} label={diffs.charge.label} right={formatCurrency(breakdown.earnings.charge)} />
           {breakdown.customPremiums.map((cp) => (
             <Row key={cp.id} theme={theme} label={cp.name} right={formatCurrency(cp.amount)} highlight={cp.color} />
           ))}
@@ -125,13 +158,15 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm },
   title: { fontSize: 28, fontWeight: "800", letterSpacing: -0.5 },
-  periodNav: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md },
+  periodNav: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.sm },
   navBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   periodMid: { flex: 1, alignItems: "center" },
   periodLabel: { fontSize: 10, fontWeight: "600", letterSpacing: 0.5, textTransform: "uppercase" },
-  periodText: { fontSize: 15, fontWeight: "700" },
+  periodText: { fontSize: 14, fontWeight: "700" },
+  todayBtn: { paddingHorizontal: 12, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  todayText: { fontSize: 12, fontWeight: "700" },
 
-  heroCard: { borderRadius: radius.lg, padding: spacing.lg, borderWidth: StyleSheet.hairlineWidth, marginBottom: spacing.lg },
+  heroCard: { borderRadius: radius.lg, padding: spacing.lg, borderWidth: StyleSheet.hairlineWidth, marginBottom: spacing.md },
   heroLabel: { fontSize: 11, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.6 },
   heroNet: { fontSize: 42, fontWeight: "800", letterSpacing: -1, marginTop: 4 },
   heroRow: { flexDirection: "row", marginTop: spacing.md, alignItems: "center" },
@@ -139,6 +174,12 @@ const styles = StyleSheet.create({
   heroDivider: { width: 1, height: 28, marginHorizontal: spacing.lg },
   heroSmallLbl: { fontSize: 10, textTransform: "uppercase", letterSpacing: 0.5 },
   heroSmallVal: { fontSize: 16, fontWeight: "700", marginTop: 2 },
+
+  pilCard: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, padding: spacing.md, marginBottom: spacing.md },
+  pilLbl: { fontSize: 10, fontWeight: "700", letterSpacing: 0.7 },
+  pilSub: { fontSize: 10, marginTop: 1 },
+  pilDollar: { fontSize: 16, fontWeight: "700" },
+  pilInput: { width: 110, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 8, fontSize: 15, textAlign: "right" },
 
   section: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, marginBottom: spacing.md, paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xs },
   sectionTitle: { fontSize: 10, fontWeight: "700", letterSpacing: 0.7, paddingVertical: spacing.xs },

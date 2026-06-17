@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { storage } from "@/src/utils/storage";
 import {
   AppSettings,
+  AutoPremiumKey,
   Bill,
   CalendarEntry,
   DutyCode,
@@ -67,15 +68,25 @@ export async function hydrateStore() {
       state = {
         ...state,
         ...parsed,
-        // make sure we keep default codes/holidays if missing
         dutyCodes: parsed.dutyCodes?.length ? parsed.dutyCodes : DEFAULT_DUTY_CODES,
         holidays: parsed.holidays?.length ? parsed.holidays : DEFAULT_HOLIDAYS,
-        // back-compat: hydrate customPremiums if missing in saved state
+        bills: (parsed.bills ?? []).map((b: any) => ({ paid: false, recurrence: b.recurrence ?? "monthly", ...b })),
         settings: {
           ...DEFAULT_SETTINGS,
           ...(parsed.settings ?? {}),
-          customPremiums:
-            parsed.settings?.customPremiums ?? DEFAULT_SETTINGS.customPremiums,
+          // Differentials may need labels backfilled for older saves
+          differentials: {
+            ...DEFAULT_SETTINGS.differentials,
+            ...(parsed.settings?.differentials ?? {}),
+            meal: { ...DEFAULT_SETTINGS.differentials.meal, ...(parsed.settings?.differentials?.meal ?? {}) },
+            evening: { ...DEFAULT_SETTINGS.differentials.evening, ...(parsed.settings?.differentials?.evening ?? {}) },
+            night: { ...DEFAULT_SETTINGS.differentials.night, ...(parsed.settings?.differentials?.night ?? {}) },
+            charge: { ...DEFAULT_SETTINGS.differentials.charge, ...(parsed.settings?.differentials?.charge ?? {}) },
+            weekendFridayEvening: { ...DEFAULT_SETTINGS.differentials.weekendFridayEvening, ...(parsed.settings?.differentials?.weekendFridayEvening ?? {}) },
+            weekendFull: { ...DEFAULT_SETTINGS.differentials.weekendFull, ...(parsed.settings?.differentials?.weekendFull ?? {}) },
+          },
+          customPremiums: parsed.settings?.customPremiums ?? DEFAULT_SETTINGS.customPremiums,
+          payInLieu: parsed.settings?.payInLieu ?? {},
         },
         hydrated: true,
       };
@@ -106,10 +117,12 @@ export const actions = {
   setTheme(theme: "dark" | "light") {
     setState((s) => ({ ...s, settings: { ...s.settings, theme } }));
   },
-  setEntry(date: string, dutyCodeId: string | null, extraPremiums?: string[]) {
+  setEntry(date: string, dutyCodeId: string | null, extraPremiums?: string[], disabledAutos?: AutoPremiumKey[]) {
     setState((s) => {
       const others = s.entries.filter((e) => e.date !== date);
-      const next = dutyCodeId ? [...others, { date, dutyCodeId, extraPremiums: extraPremiums ?? [] }] : others;
+      const next = dutyCodeId
+        ? [...others, { date, dutyCodeId, extraPremiums: extraPremiums ?? [], disabledAutos: disabledAutos ?? [] }]
+        : others;
       return { ...s, entries: next };
     });
   },
@@ -123,6 +136,32 @@ export const actions = {
         return { ...e, extraPremiums: has ? cur.filter((p) => p !== premiumId) : [...cur, premiumId] };
       }),
     }));
+  },
+  toggleAutoOff(date: string, key: AutoPremiumKey) {
+    setState((s) => ({
+      ...s,
+      entries: s.entries.map((e) => {
+        if (e.date !== date) return e;
+        const cur = e.disabledAutos ?? [];
+        const has = cur.includes(key);
+        return { ...e, disabledAutos: has ? cur.filter((k) => k !== key) : [...cur, key] };
+      }),
+    }));
+  },
+  setPayInLieu(periodStartISO: string, amount: number) {
+    setState((s) => ({
+      ...s,
+      settings: { ...s.settings, payInLieu: { ...s.settings.payInLieu, [periodStartISO]: amount } },
+    }));
+  },
+  addHoliday(h: Holiday) {
+    setState((s) => ({ ...s, holidays: [...s.holidays, h] }));
+  },
+  updateHoliday(id: string, patch: Partial<Holiday>) {
+    setState((s) => ({ ...s, holidays: s.holidays.map((h) => (h.id === id ? { ...h, ...patch } : h)) }));
+  },
+  removeHoliday(id: string) {
+    setState((s) => ({ ...s, holidays: s.holidays.filter((h) => h.id !== id) }));
   },
   clearEntry(date: string) {
     setState((s) => ({ ...s, entries: s.entries.filter((e) => e.date !== date) }));

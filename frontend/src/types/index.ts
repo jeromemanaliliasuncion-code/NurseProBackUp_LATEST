@@ -2,19 +2,19 @@
 
 export type RecurrenceType = "once" | "daily" | "weekly" | "biweekly" | "monthly";
 
+export type AutoPremiumKey = "meal" | "evening" | "night" | "charge" | "weekend" | "stat";
+
 export interface DutyCode {
   id: string;
-  code: string; // e.g. "DAY"
-  label: string; // e.g. "RN Day Shift"
-  color: string; // hex
-  textColor: string; // hex for text on block
-  hours: number; // base shift hours (e.g. 11.08)
-  // Pay behavior
-  isPaid: boolean; // pays at base rate × multiplier
-  multiplier: number; // 1 for regular, 2 for OT / D94 / N94
-  shiftType: "day" | "night" | "off"; // determines premiums
-  isLPN: boolean; // LPNs don't get charge pay
-  // Premium toggles (auto-applied based on shift)
+  code: string;
+  label: string;
+  color: string;
+  textColor: string;
+  hours: number;
+  isPaid: boolean;
+  multiplier: number;
+  shiftType: "day" | "night" | "off";
+  isLPN: boolean;
   applyMeal: boolean;
   applyEvening: boolean;
   applyNight: boolean;
@@ -28,33 +28,34 @@ export interface Holiday {
   name: string;
   date: string; // YYYY-MM-DD
   type: "regular" | "super";
-  province: string;
+  province: string; // "AB", "FED", "BC" etc
 }
 
 export interface CalendarEntry {
-  date: string; // YYYY-MM-DD
+  date: string;
   dutyCodeId: string;
-  extraPremiums?: string[]; // ids of manually enabled CustomPremium for this shift
+  extraPremiums?: string[]; // manual custom premium IDs
+  disabledAutos?: AutoPremiumKey[]; // per-shift overrides off
 }
 
 export interface Reminder {
   id: string;
-  date: string; // YYYY-MM-DD (anchor)
+  date: string;
   title: string;
-  color: string; // hex
+  color: string;
   recurrence: RecurrenceType;
   pinned: boolean;
   createdAt: string;
 }
 
 export interface Differential {
-  meal: { hours: number; useBaseRate: boolean }; // 1.17 × base rate
-  evening: { hours: number; rate: number }; // 4.25 × 2.75
-  night: { hours: number; rate: number }; // 12.25 × 5.00
-  charge: { hours: number; rate: number }; // 12.25 × 3.50
-  weekendFridayEvening: { hours: number; rate: number }; // 4.25 × 3.25
-  weekendFull: { hours: number; rate: number }; // 12.25 × 3.25
-  statMultiplier: number; // 1.5 for regular stat, 2.5 super stat baseline
+  meal: { label: string; hours: number; useBaseRate: boolean };
+  evening: { label: string; hours: number; rate: number };
+  night: { label: string; hours: number; rate: number };
+  charge: { label: string; hours: number; rate: number };
+  weekendFridayEvening: { label: string; hours: number; rate: number };
+  weekendFull: { label: string; hours: number; rate: number };
+  statMultiplier: number;
   superStatMultiplier: number;
 }
 
@@ -62,7 +63,7 @@ export interface DeductionItem {
   id: string;
   name: string;
   kind: "fixed" | "percent";
-  value: number; // amount or percent (0-100)
+  value: number;
   active: boolean;
 }
 
@@ -70,23 +71,12 @@ export interface Bill {
   id: string;
   name: string;
   amount: number;
-  dueDay: number; // 1-31, day of month
+  dueDay: number;
   category: string;
   notes: string;
+  paid: boolean;
+  recurrence: RecurrenceType; // "once" = one-off, others = recurring schedule
   createdAt: string;
-}
-
-export interface EmployerProfile {
-  facilityName: string;
-  employeeName: string;
-  position: string; // RN / LPN
-  unit: string;
-  province: string;
-  employerName: string;
-  payFrequency: "biweekly" | "weekly" | "monthly";
-  payPeriodStart: string; // YYYY-MM-DD
-  baseRate: number;
-  baseHours: number;
 }
 
 export interface CustomPremium {
@@ -94,12 +84,21 @@ export interface CustomPremium {
   name: string;
   hours: number;
   rate: number;
-  // If false (default for Preceptor), the user must manually toggle this
-  // premium for each shift via the duty selector. If true, it always
-  // applies to every paid shift in the period (rare).
   autoApply: boolean;
-  // Color tag for chips/breakdown rows
   color: string;
+}
+
+export interface EmployerProfile {
+  facilityName: string;
+  employeeName: string;
+  position: string;
+  unit: string;
+  province: string;
+  employerName: string;
+  payFrequency: "biweekly" | "weekly" | "monthly";
+  payPeriodStart: string;
+  baseRate: number;
+  baseHours: number;
 }
 
 export interface AppSettings {
@@ -108,6 +107,8 @@ export interface AppSettings {
   differentials: Differential;
   deductions: DeductionItem[];
   customPremiums: CustomPremium[];
+  // Pay In Lieu per pay-period (keyed by period start ISO date)
+  payInLieu: Record<string, number>;
 }
 
 export interface PayBreakdown {
@@ -124,7 +125,7 @@ export interface PayBreakdown {
   earnings: {
     regular: number;
     overtime: number;
-    notice: number; // D94 + N94
+    notice: number;
     stat: number;
     superStat: number;
     weekend: number;
@@ -134,6 +135,7 @@ export interface PayBreakdown {
     night: number;
     charge: number;
   };
+  payInLieu: number;
   gross: number;
   customPremiums: { id: string; name: string; amount: number; color: string }[];
   deductions: { id: string; name: string; amount: number }[];

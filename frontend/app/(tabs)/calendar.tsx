@@ -2,19 +2,16 @@ import React, { useMemo, useState } from "react";
 import { View, Text, StyleSheet, Pressable, FlatList } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { GestureDetector, Gesture } from "react-native-gesture-handler";
+import { runOnJS } from "react-native-reanimated";
 
 import { useTheme, spacing, radius } from "@/src/theme";
 import { useAppStore, actions } from "@/src/store/app-store";
-import {
-  getMonthGrid,
-  MONTH_NAMES,
-  WEEKDAY_NAMES,
-  fromISO,
-  findHoliday,
-} from "@/src/utils/dates";
+import { getMonthGrid, MONTH_NAMES, WEEKDAY_NAMES, fromISO, findHoliday } from "@/src/utils/dates";
 import { DutyCode, Reminder } from "@/src/types";
 import { DutySelector } from "@/src/components/DutySelector";
 import { ReminderAddModal } from "@/src/components/ReminderAddModal";
+import { ProfileHeader } from "@/src/components/ProfileHeader";
 
 function todayISO(): string {
   const d = new Date();
@@ -28,14 +25,10 @@ function expandRemindersForMonth(reminders: Reminder[], year: number, month: num
   for (const r of reminders) {
     const anchor = fromISO(r.date);
     if (r.recurrence === "once") {
-      if (anchor >= monthStart && anchor <= monthEnd) {
-        push(map, r.date, r);
-      }
+      if (anchor >= monthStart && anchor <= monthEnd) push(map, r.date, r);
       continue;
     }
-    // Step-based recurrences
     let cur = new Date(anchor);
-    // Move cur forward until it's within or after monthStart
     while (cur < monthStart) cur = stepDate(cur, r.recurrence);
     while (cur <= monthEnd) {
       const iso = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, "0")}-${String(cur.getDate()).padStart(2, "0")}`;
@@ -69,12 +62,12 @@ export default function CalendarScreen() {
   const reminders = useAppStore((s) => s.reminders);
   const holidays = useAppStore((s) => s.holidays);
   const customPremiums = useAppStore((s) => s.settings.customPremiums);
+  const differentials = useAppStore((s) => s.settings.differentials);
 
   const today = new Date();
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth());
   const [pickerOpen, setPickerOpen] = useState(false);
-
   const [dutyOpen, setDutyOpen] = useState(false);
   const [reminderOpen, setReminderOpen] = useState(false);
   const [activeDate, setActiveDate] = useState<string | null>(null);
@@ -115,18 +108,27 @@ export default function CalendarScreen() {
     setReminderOpen(true);
   }
 
-  // years range for picker
+  const swipe = Gesture.Pan()
+    .activeOffsetX([-30, 30])
+    .failOffsetY([-20, 20])
+    .onEnd((e) => {
+      "worklet";
+      if (e.translationX > 50) runOnJS(shiftMonth)(-1);
+      else if (e.translationX < -50) runOnJS(shiftMonth)(1);
+    });
+
   const years = useMemo(() => {
     const cy = new Date().getFullYear();
     return Array.from({ length: 10 }, (_, i) => cy - 2 + i);
   }, []);
 
+  const TODAY = todayISO();
+
   return (
     <View style={[styles.container, { backgroundColor: theme.bg, paddingTop: insets.top }]}>
-      {/* HEADER */}
       <View style={styles.header} testID="calendar-header">
         <Pressable onPress={() => setPickerOpen(true)} style={styles.monthBtn} testID="month-picker-btn">
-          <Text style={[styles.monthText, { color: theme.text }]}>{MONTH_NAMES[month].slice(0,3)}, {year}</Text>
+          <Text style={[styles.monthText, { color: theme.text }]}>{MONTH_NAMES[month].slice(0, 3)}, {year}</Text>
           <Ionicons name="chevron-down" size={18} color={theme.text} />
         </Pressable>
         <View style={styles.headerRight}>
@@ -146,80 +148,99 @@ export default function CalendarScreen() {
         </View>
       </View>
 
-      {/* WEEKDAY HEADER */}
+      <ProfileHeader />
+
       <View style={[styles.weekRow, { borderColor: theme.divider }]}>
         {WEEKDAY_NAMES.map((w, i) => (
           <Text key={w} style={[styles.weekText, { color: i === 0 ? theme.error : theme.textTertiary }]}>{w}</Text>
         ))}
       </View>
 
-      {/* GRID */}
-      <View style={styles.gridWrap} onLayout={(e) => setGridH(e.nativeEvent.layout.height)}>
-        <View style={styles.grid}>
-          {cells.map((c) => {
-            const codeId = entryMap[c.iso];
-            const code = codeId ? codeMap[codeId] : undefined;
-            const dayNum = c.date.getDate();
-            const isSun = c.date.getDay() === 0;
-            const isToday = c.iso === todayISO();
-            const dayReminders = remindersByDate.get(c.iso) ?? [];
-            const holiday = findHoliday(c.date, holidays);
+      <GestureDetector gesture={swipe}>
+        <View style={styles.gridWrap} onLayout={(e) => setGridH(e.nativeEvent.layout.height)}>
+          <View style={styles.grid}>
+            {cells.map((c) => {
+              const codeId = entryMap[c.iso];
+              const code = codeId ? codeMap[codeId] : undefined;
+              const dayNum = c.date.getDate();
+              const isSun = c.date.getDay() === 0;
+              const isToday = c.iso === TODAY;
+              const dayReminders = remindersByDate.get(c.iso) ?? [];
+              const holiday = findHoliday(c.date, holidays);
 
-            return (
-              <Pressable
-                key={c.iso}
-                onPress={() => onCellPress(c.iso)}
-                style={[styles.cell, { borderColor: theme.divider, opacity: c.inMonth ? 1 : 0.32, height: cellHeight }]}
-                testID={`day-cell-${c.iso}`}
-              >
-                <View style={styles.cellHeader}>
-                  <Text
-                    style={[
-                      styles.dayNum,
-                      {
-                        color: isSun ? theme.error : theme.textSecondary,
-                        fontWeight: isToday ? "800" : "500",
-                      },
-                    ]}
-                  >
-                    {dayNum}
-                  </Text>
-                  {holiday && (
-                    <View style={[styles.holidayDot, { backgroundColor: holiday.type === "super" ? theme.error : theme.warning }]} />
-                  )}
-                </View>
-                {code ? (
-                  <View style={[styles.dutyBlock, { backgroundColor: code.color }]}>
-                    <Text style={[styles.dutyText, { color: code.textColor }]} numberOfLines={1}>
-                      {code.code}
+              return (
+                <Pressable
+                  key={c.iso}
+                  onPress={() => onCellPress(c.iso)}
+                  style={[
+                    styles.cell,
+                    {
+                      borderColor: isToday ? theme.brand : theme.divider,
+                      borderWidth: isToday ? 2 : StyleSheet.hairlineWidth,
+                      backgroundColor: isToday ? theme.brand + "1A" : "transparent",
+                      opacity: c.inMonth ? 1 : 0.32,
+                      height: cellHeight,
+                    },
+                  ]}
+                  testID={`day-cell-${c.iso}`}
+                >
+                  <View style={styles.cellHeader}>
+                    <Text
+                      style={[
+                        styles.dayNum,
+                        {
+                          color: isToday ? theme.brand : isSun ? theme.error : theme.textSecondary,
+                          fontWeight: isToday ? "800" : "500",
+                        },
+                      ]}
+                    >
+                      {dayNum}
                     </Text>
+                    {holiday && (
+                      <Text
+                        style={[
+                          styles.holidayText,
+                          { color: holiday.type === "super" ? theme.error : theme.warning },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {holiday.name.length > 8 ? holiday.name.slice(0, 8) : holiday.name}
+                      </Text>
+                    )}
                   </View>
-                ) : null}
-                <View style={styles.remindersStack}>
-                  {dayReminders.slice(0, 4).map((r, i) => (
-                    <View key={`${r.id}-${i}`} style={[styles.reminderBar, { backgroundColor: theme.bgTertiary }]}>
-                      <View style={[styles.reminderTab, { backgroundColor: r.color }]} />
-                      <Text style={[styles.reminderText, { color: theme.textSecondary }]} numberOfLines={1}>
-                        {r.title}
+                  {code ? (
+                    <View style={[styles.dutyBlock, { backgroundColor: code.color }]}>
+                      <Text style={[styles.dutyText, { color: code.textColor }]} numberOfLines={1}>
+                        {code.code}
                       </Text>
                     </View>
-                  ))}
-                </View>
-              </Pressable>
-            );
-          })}
+                  ) : null}
+                  <View style={styles.remindersStack}>
+                    {dayReminders.slice(0, 4).map((r, i) => (
+                      <View key={`${r.id}-${i}`} style={[styles.reminderBar, { backgroundColor: theme.bgTertiary }]}>
+                        <View style={[styles.reminderTab, { backgroundColor: r.color }]} />
+                        <Text style={[styles.reminderText, { color: theme.textSecondary }]} numberOfLines={1}>
+                          {r.title}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
-      </View>
+      </GestureDetector>
 
       <DutySelector
         visible={dutyOpen}
         date={activeDate}
         dutyCodes={dutyCodes}
         customPremiums={customPremiums}
-        currentDutyId={activeDate ? entryMap[activeDate] : undefined}
-        enabledExtras={activeDate ? (entries.find((e) => e.date === activeDate)?.extraPremiums ?? []) : []}
-        onSelect={(id, extras) => {
-          if (activeDate) actions.setEntry(activeDate, id, extras);
+        differentials={differentials}
+        currentEntry={activeDate ? entries.find((e) => e.date === activeDate) : undefined}
+        onSelect={(id, extras, disabled) => {
+          if (activeDate) actions.setEntry(activeDate, id, extras, disabled);
           setDutyOpen(false);
         }}
         onClear={() => {
@@ -239,36 +260,30 @@ export default function CalendarScreen() {
         onClose={() => setReminderOpen(false)}
       />
 
-      {/* Year/Month picker as simple modal-like overlay */}
       {pickerOpen && (
         <Pressable style={[styles.pickerBackdrop, { backgroundColor: theme.overlay }]} onPress={() => setPickerOpen(false)}>
           <Pressable style={[styles.pickerSheet, { backgroundColor: theme.bgSecondary }]} onPress={(e) => e.stopPropagation()}>
             <Text style={[styles.pickerTitle, { color: theme.text }]}>Jump to</Text>
             <View style={styles.pickerCols}>
-              <FlatList
-                data={MONTH_NAMES}
-                keyExtractor={(i) => i}
-                style={styles.pickerCol}
-                renderItem={({ item, index }) => (
-                  <Pressable onPress={() => setMonth(index)} style={styles.pickerRow} testID={`pick-month-${index}`}>
-                    <Text style={{ color: index === month ? theme.brand : theme.text, fontWeight: index === month ? "800" : "500" }}>{item}</Text>
-                  </Pressable>
-                )}
-              />
-              <FlatList
-                data={years}
-                keyExtractor={(i) => `${i}`}
-                style={styles.pickerCol}
-                renderItem={({ item }) => (
-                  <Pressable onPress={() => setYear(item)} style={styles.pickerRow} testID={`pick-year-${item}`}>
-                    <Text style={{ color: item === year ? theme.brand : theme.text, fontWeight: item === year ? "800" : "500" }}>{item}</Text>
-                  </Pressable>
-                )}
-              />
+              <FlatList data={MONTH_NAMES} keyExtractor={(i) => i} style={styles.pickerCol} renderItem={({ item, index }) => (
+                <Pressable onPress={() => setMonth(index)} style={styles.pickerRow} testID={`pick-month-${index}`}>
+                  <Text style={{ color: index === month ? theme.brand : theme.text, fontWeight: index === month ? "800" : "500" }}>{item}</Text>
+                </Pressable>
+              )} />
+              <FlatList data={years} keyExtractor={(i) => `${i}`} style={styles.pickerCol} renderItem={({ item }) => (
+                <Pressable onPress={() => setYear(item)} style={styles.pickerRow} testID={`pick-year-${item}`}>
+                  <Text style={{ color: item === year ? theme.brand : theme.text, fontWeight: item === year ? "800" : "500" }}>{item}</Text>
+                </Pressable>
+              )} />
             </View>
-            <Pressable onPress={() => setPickerOpen(false)} style={[styles.pickerDone, { backgroundColor: theme.brand }]} testID="picker-done">
-              <Text style={styles.pickerDoneText}>Done</Text>
-            </Pressable>
+            <View style={{ flexDirection: "row", gap: spacing.sm, marginTop: spacing.md }}>
+              <Pressable onPress={() => { setMonth(today.getMonth()); setYear(today.getFullYear()); }} style={[styles.pickerToday, { borderColor: theme.borderStrong }]} testID="picker-today">
+                <Text style={{ color: theme.text, fontWeight: "600" }}>Today</Text>
+              </Pressable>
+              <Pressable onPress={() => setPickerOpen(false)} style={[styles.pickerDone, { backgroundColor: theme.brand }]} testID="picker-done">
+                <Text style={styles.pickerDoneText}>Done</Text>
+              </Pressable>
+            </View>
           </Pressable>
         </Pressable>
       )}
@@ -278,48 +293,26 @@ export default function CalendarScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
-  },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: 6 },
   monthBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
   monthText: { fontSize: 22, fontWeight: "700", letterSpacing: -0.5 },
   headerRight: { flexDirection: "row", gap: 8 },
   iconBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
 
-  weekRow: {
-    flexDirection: "row",
-    paddingHorizontal: 2,
-    paddingVertical: 4,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
+  weekRow: { flexDirection: "row", paddingHorizontal: 2, paddingVertical: 4, borderBottomWidth: StyleSheet.hairlineWidth },
   weekText: { flex: 1, textAlign: "center", fontSize: 11, fontWeight: "600", letterSpacing: 0.5 },
 
   gridWrap: { flex: 1, paddingHorizontal: 2, paddingBottom: 2 },
   grid: { flexDirection: "row", flexWrap: "wrap" },
-  cell: {
-    width: `${100 / 7}%`,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 2,
-  },
-  cellHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 2 },
+  cell: { width: `${100 / 7}%`, padding: 2 },
+  cellHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 2, gap: 2 },
   dayNum: { fontSize: 11 },
-  holidayDot: { width: 6, height: 6, borderRadius: 3 },
+  holidayText: { fontSize: 8, fontWeight: "700", letterSpacing: 0.2, flexShrink: 1 },
   dutyBlock: { borderRadius: 4, paddingVertical: 5, marginTop: 2, alignItems: "center", justifyContent: "center" },
   dutyText: { fontSize: 13, fontWeight: "800", letterSpacing: 0.3 },
 
   remindersStack: { marginTop: 2, gap: 2 },
-  reminderBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    height: 13,
-    borderRadius: 2,
-    overflow: "hidden",
-  },
+  reminderBar: { flexDirection: "row", alignItems: "center", height: 13, borderRadius: 2, overflow: "hidden" },
   reminderTab: { width: 3, height: "100%", marginRight: 3 },
   reminderText: { fontSize: 9, flex: 1, paddingRight: 2 },
 
@@ -329,6 +322,7 @@ const styles = StyleSheet.create({
   pickerCols: { flexDirection: "row", height: 280, gap: spacing.md },
   pickerCol: { flex: 1 },
   pickerRow: { paddingVertical: 8, paddingHorizontal: 12 },
-  pickerDone: { marginTop: spacing.md, paddingVertical: spacing.md, borderRadius: radius.md, alignItems: "center" },
+  pickerToday: { flex: 1, paddingVertical: spacing.md, borderRadius: radius.md, alignItems: "center", borderWidth: 1 },
+  pickerDone: { flex: 1, paddingVertical: spacing.md, borderRadius: radius.md, alignItems: "center" },
   pickerDoneText: { color: "#FFFFFF", fontWeight: "700" },
 });
