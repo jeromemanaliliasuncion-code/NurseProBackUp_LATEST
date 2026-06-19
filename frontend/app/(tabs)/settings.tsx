@@ -72,7 +72,7 @@ export default function SettingsScreen() {
             <Field theme={theme} label="Province" value={settings.employer.province} onChange={(v) => actions.updateEmployer({ province: v })} testID="f-province" />
             <Field theme={theme} label="Employer" value={settings.employer.employerName} onChange={(v) => actions.updateEmployer({ employerName: v })} testID="f-employer" />
             <Field theme={theme} label="Pay Period Start (YYYY-MM-DD)" value={settings.employer.payPeriodStart} onChange={(v) => actions.updateEmployer({ payPeriodStart: v })} testID="f-pp-start" />
-            <NumField theme={theme} label="Payday Offset (days after period end)" value={settings.employer.paydayOffsetDays ?? 0} onChange={(n) => actions.updateEmployer({ paydayOffsetDays: Math.max(0, Math.round(n)) })} testID="f-payday-offset" />
+            <NumField theme={theme} label="Days from period end to payday (e.g. 10 = paid 10 days after)" value={settings.employer.paydayOffsetDays ?? 0} onChange={(n) => actions.updateEmployer({ paydayOffsetDays: Math.max(0, Math.round(n)) })} testID="f-payday-offset" />
 
             <Text style={[styles.groupLbl, { color: theme.textTertiary, marginTop: spacing.md }]}>PAY SCREEN OPTIONS</Text>
             <View style={[styles.toggleRow2, { borderColor: theme.divider }]}>
