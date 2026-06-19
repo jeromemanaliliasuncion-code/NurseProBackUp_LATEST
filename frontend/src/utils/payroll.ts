@@ -69,6 +69,8 @@ export function calculatePay(
     const entry = entries.find((e) => e.date === iso);
     const enabledExtras = new Set(entry?.extraPremiums ?? []);
     const disabled = new Set(entry?.disabledAutos ?? []);
+    // Apply per-shift custom hours if present (e.g. EDUC 4h instead of 8h)
+    const effectiveHours = entry?.customHours && entry.customHours > 0 ? entry.customHours : duty.hours;
 
     const date = fromISO(iso);
     const nextDate = addDays(date, 1);
@@ -81,7 +83,7 @@ export function calculatePay(
     // Scenario B: shift starts day BEFORE stat (e.g., 1900 Dec 24 → 0715 Dec 25)
     //   stat = 6.67, regular = 4.41
     let statHours = 0;
-    let regHours = duty.hours;
+    let regHours = effectiveHours;
     let isStatToday = false;
     let isSuperToday = false;
 
@@ -91,17 +93,17 @@ export function calculatePay(
           isStatToday = true;
           isSuperToday = todayHoliday.type === "super";
           statHours = 4.41;
-          regHours = duty.hours - statHours;
+          regHours = effectiveHours - statHours;
         } else if (nextHoliday) {
           isStatToday = true;
           isSuperToday = nextHoliday.type === "super";
           statHours = 6.67;
-          regHours = duty.hours - statHours;
+          regHours = effectiveHours - statHours;
         }
       } else if (duty.shiftType === "day" && todayHoliday) {
         isStatToday = true;
         isSuperToday = todayHoliday.type === "super";
-        statHours = duty.hours;
+        statHours = effectiveHours;
         regHours = 0;
       }
     }
@@ -136,7 +138,7 @@ export function calculatePay(
       }
     }
 
-    hours.total += duty.hours;
+    hours.total += effectiveHours;
     if (duty.shiftType === "night") hours.nightShifts += 1;
 
     // Premiums (apply only if shift toggles allow AND user hasn't disabled it per-shift)

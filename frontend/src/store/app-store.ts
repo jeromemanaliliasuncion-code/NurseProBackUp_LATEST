@@ -21,6 +21,7 @@ const STORAGE_KEY = "ndp.state.v1";
 
 export interface AppState {
   hydrated: boolean;
+  editLocked: boolean;
   settings: AppSettings;
   dutyCodes: DutyCode[];
   holidayTemplates: HolidayTemplate[];
@@ -31,6 +32,7 @@ export interface AppState {
 
 const initial: AppState = {
   hydrated: false,
+  editLocked: true,
   settings: DEFAULT_SETTINGS,
   dutyCodes: DEFAULT_DUTY_CODES,
   holidayTemplates: DEFAULT_HOLIDAY_TEMPLATES,
@@ -125,14 +127,17 @@ export const actions = {
   setTheme(theme: "dark" | "light") {
     setState((s) => ({ ...s, settings: { ...s.settings, theme } }));
   },
-  setEntry(date: string, dutyCodeId: string | null, extraPremiums?: string[], disabledAutos?: AutoPremiumKey[]) {
+  setEntry(date: string, dutyCodeId: string | null, extraPremiums?: string[], disabledAutos?: AutoPremiumKey[], customHours?: number) {
     setState((s) => {
       const others = s.entries.filter((e) => e.date !== date);
       const next = dutyCodeId
-        ? [...others, { date, dutyCodeId, extraPremiums: extraPremiums ?? [], disabledAutos: disabledAutos ?? [] }]
+        ? [...others, { date, dutyCodeId, extraPremiums: extraPremiums ?? [], disabledAutos: disabledAutos ?? [], customHours }]
         : others;
       return { ...s, entries: next };
     });
+  },
+  setEditLocked(v: boolean) {
+    setState((s) => ({ ...s, editLocked: v }));
   },
   toggleEntryPremium(date: string, premiumId: string) {
     setState((s) => ({

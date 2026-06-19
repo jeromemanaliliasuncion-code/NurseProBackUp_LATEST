@@ -6,6 +6,7 @@ import { useTheme, spacing, radius } from "@/src/theme";
 import { AutoPremiumKey, CalendarEntry, CustomPremium, Differential, DutyCode, HolidayTemplate } from "@/src/types";
 import { fromISO, isFriday } from "@/src/utils/dates";
 import { findHolidayInTemplates } from "@/src/utils/holidays";
+import { NumericInput } from "@/src/components/NumericInput";
 
 interface Props {
   visible: boolean;
@@ -15,7 +16,7 @@ interface Props {
   differentials: Differential;
   holidayTemplates: HolidayTemplate[];
   currentEntry?: CalendarEntry;
-  onSelect: (codeId: string, extras: string[], disabledAutos: AutoPremiumKey[]) => void;
+  onSelect: (codeId: string, extras: string[], disabledAutos: AutoPremiumKey[], customHours?: number) => void;
   onClear: () => void;
   onClose: () => void;
 }
@@ -36,12 +37,14 @@ export function DutySelector({
   const [pickedId, setPickedId] = useState<string | undefined>(currentEntry?.dutyCodeId);
   const [extras, setExtras] = useState<string[]>(currentEntry?.extraPremiums ?? []);
   const [disabled, setDisabled] = useState<AutoPremiumKey[]>(currentEntry?.disabledAutos ?? []);
+  const [customHours, setCustomHours] = useState<number>(currentEntry?.customHours ?? 0);
 
   useEffect(() => {
     if (visible) {
       setPickedId(currentEntry?.dutyCodeId);
       setExtras(currentEntry?.extraPremiums ?? []);
       setDisabled(currentEntry?.disabledAutos ?? []);
+      setCustomHours(currentEntry?.customHours ?? 0);
     }
   }, [visible, currentEntry]);
 
@@ -62,7 +65,7 @@ export function DutySelector({
 
   function handleConfirm() {
     if (!pickedId) return;
-    onSelect(pickedId, extras, disabled);
+    onSelect(pickedId, extras, disabled, customHours > 0 ? customHours : undefined);
   }
 
   return (
@@ -105,6 +108,23 @@ export function DutySelector({
                 );
               })}
             </View>
+
+            {pickedDuty && pickedDuty.isPaid && (
+              <View style={styles.hoursRow}>
+                <Text style={[styles.hoursLbl, { color: theme.textTertiary }]}>
+                  Hours (default {pickedDuty.hours})
+                </Text>
+                <NumericInput
+                  value={customHours}
+                  onChangeNumber={setCustomHours}
+                  style={[styles.hoursInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]}
+                  placeholder={`${pickedDuty.hours}`}
+                  placeholderTextColor={theme.textTertiary}
+                  testID="duty-custom-hours"
+                />
+                <Text style={[styles.hoursHint, { color: theme.textTertiary }]}>0 = use default</Text>
+              </View>
+            )}
 
             {pickedDuty && (
               <>
@@ -235,4 +255,8 @@ const styles = StyleSheet.create({
   clearText: { fontSize: 13, fontWeight: "600" },
   saveBtn: { flex: 1.5, paddingVertical: spacing.md, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   saveText: { color: "#FFFFFF", fontWeight: "700", fontSize: 14 },
+  hoursRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: spacing.md, padding: 10, borderRadius: radius.sm, backgroundColor: "transparent" },
+  hoursLbl: { fontSize: 12, fontWeight: "700", flex: 1 },
+  hoursInput: { width: 80, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 6, textAlign: "center", fontSize: 14 },
+  hoursHint: { fontSize: 10, fontStyle: "italic" },
 });

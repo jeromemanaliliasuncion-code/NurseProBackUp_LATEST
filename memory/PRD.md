@@ -1,19 +1,18 @@
-# NurseDuty Payroll Pro — PRD (v7)
+# NurseDuty Payroll Pro — PRD (v8)
 
 ## What changed this iteration
-1. **Payday display in Pay screen** — added `paydayOffsetDays` to EmployerProfile (default 10). Pay screen now shows `Paid on <date>` in blue under the work-period label.
-2. **Per-period editable deductions** — new `extraDeductions: Record<periodStart, {id, name, amount}[]>` map. Pay screen's Deductions section has a "+ Add one-off deduction for this period" link; each appended row has editable name + amount + delete. Affects ONLY the active period; settings-level recurring deductions still apply to every period.
-3. **Settings → Profile** has a new editable "Payday Offset (days after period end)" field.
-4. **Holiday fixes from last iteration applied**:
-   - `keyboardShouldPersistTaps="handled"` on the main Settings ScrollView fixes the first-tap bug for editing names/chips
-   - Holidays now sort chronologically by resolved current-year date (not by insertion order)
-   - Fixed-rule holidays now show editable Month/Day NumericInputs inline; movable holidays (Easter-based, nth-weekday) still show as read-only formula
+1. **Edit Lock mode** 🔒/🔓
+   - New `editLocked` flag in store, defaults to `true` (read-only on launch)
+   - Lock toggle button in calendar header (white-on-dark lock when locked, green-on-white unlock when editable)
+   - When locked, tapping a day cell does nothing (no accidental edits)
+   - Reminders +, month nav, swipe gestures still work in both modes (those are non-destructive)
+2. **EDUC per-shift custom hours**
+   - `customHours?: number` added to CalendarEntry
+   - DutySelector shows an "Hours (default N)" input for any paid duty after a duty code is picked
+   - `0` = use the duty's default; any positive value overrides for that specific day
+   - Payroll engine uses `customHours || duty.hours` everywhere (regular pay, stat split, total hours)
 
-## Still pending (next iteration)
-- Edit-Lock / View-Only mode
-- Multi-employer support
-- Multi-day reminders (date range, calendar bar)
-- EDUC per-shift custom hours
-- Paid Meal Break ↔ Stat Paid Meal Break mutex
-- Grid layouts for settings/holidays/duty codes
-- Date-picker mini calendar for reminders
+## Deferred (not in this round, listed transparently)
+- **Paid Meal Break ↔ Stat Paid Meal Break mutex** — requires a new auto-key + UI; deferred to keep this iteration shippable
+- **Grid layouts** for settings/holidays/duty codes (5×5, 6×5) — significant refactor, deferred
+- Multi-employer support, multi-day reminders, date-picker mini calendar — still pending

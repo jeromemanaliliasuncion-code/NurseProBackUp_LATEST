@@ -47,8 +47,10 @@ export interface HolidayTemplate {
 export interface CalendarEntry {
   date: string;
   dutyCodeId: string;
-  extraPremiums?: string[]; // manual custom premium IDs
-  disabledAutos?: AutoPremiumKey[]; // per-shift overrides off
+  extraPremiums?: string[];
+  disabledAutos?: AutoPremiumKey[];
+  // Override the duty's default hours for THIS day (e.g. EDUC 4h instead of 8h)
+  customHours?: number;
 }
 
 export interface Reminder {

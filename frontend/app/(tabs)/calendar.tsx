@@ -63,6 +63,7 @@ export default function CalendarScreen() {
   const holidays = useAppStore((s) => s.holidayTemplates);
   const customPremiums = useAppStore((s) => s.settings.customPremiums);
   const differentials = useAppStore((s) => s.settings.differentials);
+  const editLocked = useAppStore((s) => s.editLocked);
 
   const today = new Date();
   const [year, setYear] = useState(today.getFullYear());
@@ -99,6 +100,7 @@ export default function CalendarScreen() {
   }
 
   function onCellPress(iso: string) {
+    if (editLocked) return; // view-only mode
     setActiveDate(iso);
     setDutyOpen(true);
   }
@@ -132,6 +134,13 @@ export default function CalendarScreen() {
           <Ionicons name="chevron-down" size={18} color={theme.text} />
         </Pressable>
         <View style={styles.headerRight}>
+          <Pressable
+            onPress={() => actions.setEditLocked(!editLocked)}
+            style={[styles.iconBtn, { backgroundColor: editLocked ? theme.bgInverse : theme.success }]}
+            testID="edit-lock-btn"
+          >
+            <Ionicons name={editLocked ? "lock-closed" : "lock-open"} size={18} color={editLocked ? theme.textInverse : "#FFFFFF"} />
+          </Pressable>
           <Pressable
             onPress={() => { setActiveDate(todayISO()); openReminderForActive(); }}
             style={[styles.iconBtn, { backgroundColor: theme.bgInverse }]}
@@ -240,8 +249,8 @@ export default function CalendarScreen() {
         differentials={differentials}
         holidayTemplates={holidays}
         currentEntry={activeDate ? entries.find((e) => e.date === activeDate) : undefined}
-        onSelect={(id, extras, disabled) => {
-          if (activeDate) actions.setEntry(activeDate, id, extras, disabled);
+        onSelect={(id, extras, disabled, customHours) => {
+          if (activeDate) actions.setEntry(activeDate, id, extras, disabled, customHours);
           setDutyOpen(false);
         }}
         onClear={() => {
