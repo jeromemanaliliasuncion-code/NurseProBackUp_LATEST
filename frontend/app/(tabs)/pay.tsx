@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable, TextInput } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GestureDetector, Gesture } from "react-native-gesture-handler";
@@ -65,6 +65,9 @@ export default function PayScreen() {
         <View style={styles.periodMid}>
           <Text style={[styles.periodLabel, { color: theme.textTertiary }]}>Pay Period</Text>
           <Text style={[styles.periodText, { color: theme.text }]} testID="pay-period-label">{periodLabel(period)}</Text>
+          <Text style={[styles.payday, { color: theme.brand }]} testID="pay-payday">
+            Paid on {addDays(period.end, settings.employer.paydayOffsetDays ?? 0).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" })}
+          </Text>
         </View>
         <Pressable
           onPress={() => setOffset(0)}
@@ -127,17 +130,19 @@ export default function PayScreen() {
           <View style={[styles.pilCard, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.pilLbl, { color: theme.textTertiary }]}>BANK PAYOUT · this period</Text>
-              <Text style={[styles.pilSub, { color: theme.textTertiary }]}>Variable banked hours payout</Text>
+              <Text style={[styles.pilSub, { color: theme.textTertiary }]}>
+                Hours × base rate = {formatCurrency(breakdown.bankPayout)}
+              </Text>
             </View>
-            <Text style={[styles.pilDollar, { color: theme.text }]}>$</Text>
             <NumericInput
-              value={breakdown.bankPayout}
+              value={breakdown.bankPayoutHours}
               onChangeNumber={(n) => actions.setBankPayout(startKey, n)}
               style={[styles.pilInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]}
               placeholder="0.00"
               placeholderTextColor={theme.textTertiary}
               testID="bank-payout-input"
             />
+            <Text style={[styles.pilDollar, { color: theme.text }]}>h</Text>
           </View>
         )}
 
@@ -158,6 +163,31 @@ export default function PayScreen() {
             <Row key={d.id} theme={theme} label={d.name} right={`- ${formatCurrency(d.amount)}`} highlight={theme.error} />
           ))}
           <Row theme={theme} label="Total Deductions" right={`- ${formatCurrency(breakdown.totalDeductions)}`} bold highlight={theme.error} />
+          <Pressable
+            onPress={() => actions.addExtraDeduction(startKey, "One-time deduction", 0)}
+            style={{ paddingVertical: 10, alignItems: "center" }}
+            testID="pay-add-extra-deduction"
+          >
+            <Text style={{ color: theme.brand, fontWeight: "700", fontSize: 13 }}>+ Add one-off deduction for this period</Text>
+          </Pressable>
+          {(settings.extraDeductions?.[startKey] ?? []).map((e) => (
+            <View key={e.id} style={[styles.row, { borderColor: theme.divider }]} testID={`extra-ded-${e.id}`}>
+              <TextInput
+                value={e.name}
+                onChangeText={(v) => actions.updateExtraDeduction(startKey, e.id, { name: v })}
+                style={{ flex: 1, color: theme.text, fontSize: 13, padding: 0 }}
+                placeholderTextColor={theme.textTertiary}
+              />
+              <NumericInput
+                value={e.amount}
+                onChangeNumber={(n) => actions.updateExtraDeduction(startKey, e.id, { amount: n })}
+                style={[styles.pilInput, { color: theme.error, backgroundColor: theme.bgTertiary, borderColor: theme.border, width: 90 }]}
+              />
+              <Pressable onPress={() => actions.removeExtraDeduction(startKey, e.id)} hitSlop={8} testID={`extra-ded-delete-${e.id}`}>
+                <Ionicons name="close-circle" size={18} color={theme.textTertiary} />
+              </Pressable>
+            </View>
+          ))}
         </Section>
 
         <View style={[styles.totalCard, { backgroundColor: theme.text }]}>
@@ -199,6 +229,7 @@ const styles = StyleSheet.create({
   periodMid: { flex: 1, alignItems: "center" },
   periodLabel: { fontSize: 10, fontWeight: "600", letterSpacing: 0.5, textTransform: "uppercase" },
   periodText: { fontSize: 14, fontWeight: "700" },
+  payday: { fontSize: 11, fontWeight: "700", marginTop: 2 },
   todayBtn: { paddingHorizontal: 12, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   todayText: { fontSize: 12, fontWeight: "700" },
 

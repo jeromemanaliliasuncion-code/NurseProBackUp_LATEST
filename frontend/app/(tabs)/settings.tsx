@@ -50,7 +50,7 @@ export default function SettingsScreen() {
         })}
       </ScrollView>
 
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 120 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {/* APPEARANCE — compact one-liner */}
         <View style={[styles.themeBar, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
           <Pressable
@@ -72,6 +72,7 @@ export default function SettingsScreen() {
             <Field theme={theme} label="Province" value={settings.employer.province} onChange={(v) => actions.updateEmployer({ province: v })} testID="f-province" />
             <Field theme={theme} label="Employer" value={settings.employer.employerName} onChange={(v) => actions.updateEmployer({ employerName: v })} testID="f-employer" />
             <Field theme={theme} label="Pay Period Start (YYYY-MM-DD)" value={settings.employer.payPeriodStart} onChange={(v) => actions.updateEmployer({ payPeriodStart: v })} testID="f-pp-start" />
+            <NumField theme={theme} label="Payday Offset (days after period end)" value={settings.employer.paydayOffsetDays ?? 0} onChange={(n) => actions.updateEmployer({ paydayOffsetDays: Math.max(0, Math.round(n)) })} testID="f-payday-offset" />
 
             <Text style={[styles.groupLbl, { color: theme.textTertiary, marginTop: spacing.md }]}>PAY SCREEN OPTIONS</Text>
             <View style={[styles.toggleRow2, { borderColor: theme.divider }]}>
@@ -369,15 +370,55 @@ function HolidaysSection({ theme }: { theme: ReturnType<typeof useTheme> }) {
       <Text style={[styles.helpText, { color: theme.textTertiary, marginBottom: 8 }]}>
         Canadian Federal holidays preloaded as recurring templates — they auto-apply to every year. Mark each as Stat or Super Stat per your collective agreement.
       </Text>
-      {templates.map((t) => {
+      {templates
+        .slice()
+        .sort((a, b) => {
+          const da = resolveTemplate(a, year);
+          const db = resolveTemplate(b, year);
+          if (!da && !db) return 0;
+          if (!da) return 1;
+          if (!db) return -1;
+          return da.getTime() - db.getTime();
+        })
+        .map((t) => {
         const resolved = resolveTemplate(t, year);
         return (
           <View key={t.id} style={[styles.holRow, { borderColor: theme.divider }]} testID={`hol-${t.id}`}>
             <View style={{ flex: 1 }}>
               <TextInput value={t.name} onChangeText={(v) => actions.updateHolidayTemplate(t.id, { name: v })} style={[styles.dedNameInput, { color: theme.text }]} testID={`hol-name-${t.id}`} />
-              <Text style={[styles.holDate, { color: theme.textTertiary }]}>
-                {describeRule(t.rule)}{resolved ? ` · ${resolved.toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" })}` : ""}
-              </Text>
+              {t.rule.kind === "fixed" ? (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 }}>
+                  <Text style={[styles.holDate, { color: theme.textTertiary, marginTop: 0 }]}>M</Text>
+                  <NumericInput
+                    value={t.rule.month}
+                    onChangeNumber={(n) => {
+                      const m = Math.min(12, Math.max(1, Math.round(n) || 1));
+                      if (t.rule.kind === "fixed") actions.updateHolidayTemplate(t.id, { rule: { ...t.rule, month: m } });
+                    }}
+                    integer
+                    style={[styles.fieldInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border, width: 50, textAlign: "center", paddingVertical: 4 }]}
+                    testID={`hol-month-${t.id}`}
+                  />
+                  <Text style={[styles.holDate, { color: theme.textTertiary, marginTop: 0 }]}>D</Text>
+                  <NumericInput
+                    value={t.rule.day}
+                    onChangeNumber={(n) => {
+                      const d = Math.min(31, Math.max(1, Math.round(n) || 1));
+                      if (t.rule.kind === "fixed") actions.updateHolidayTemplate(t.id, { rule: { ...t.rule, day: d } });
+                    }}
+                    integer
+                    style={[styles.fieldInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border, width: 50, textAlign: "center", paddingVertical: 4 }]}
+                    testID={`hol-day-${t.id}`}
+                  />
+                  {resolved && (
+                    <Text style={[styles.holDate, { color: theme.textTertiary, marginTop: 0 }]}>· {resolved.toLocaleDateString("en-CA", { month: "short", day: "numeric" })}</Text>
+                  )}
+                </View>
+              ) : (
+                <Text style={[styles.holDate, { color: theme.textTertiary }]}>
+                  {describeRule(t.rule)}{resolved ? ` · ${resolved.toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" })}` : ""}
+                </Text>
+              )}
             </View>
             <Pressable
               onPress={() => actions.updateHolidayTemplate(t.id, { type: t.type === "super" ? "regular" : "super" })}

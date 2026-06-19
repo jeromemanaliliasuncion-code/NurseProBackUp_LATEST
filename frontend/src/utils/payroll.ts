@@ -186,7 +186,8 @@ export function calculatePay(
 
   const periodKey = startISO;
   const payInLieu = settings.payInLieu?.[periodKey] ?? 0;
-  const bankPayout = settings.bankPayout?.[periodKey] ?? 0;
+  const bankPayoutHours = settings.bankPayout?.[periodKey] ?? 0;
+  const bankPayout = bankPayoutHours * baseRate;
 
   const gross =
     earnings.regular +
@@ -212,6 +213,11 @@ export function calculatePay(
       name: d.name,
       amount: d.kind === "fixed" ? d.value : (gross * d.value) / 100,
     }));
+  // Add per-period one-off deductions
+  const extras = settings.extraDeductions?.[periodKey] ?? [];
+  for (const e of extras) {
+    dedRows.push({ id: e.id, name: e.name, amount: e.amount });
+  }
   const totalDeductions = dedRows.reduce((s, d) => s + d.amount, 0);
   const net = gross - totalDeductions;
 
@@ -219,6 +225,7 @@ export function calculatePay(
     hours,
     earnings,
     payInLieu,
+    bankPayoutHours,
     bankPayout,
     gross,
     customPremiums,

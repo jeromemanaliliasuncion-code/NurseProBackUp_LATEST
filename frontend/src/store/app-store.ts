@@ -87,6 +87,14 @@ export async function hydrateStore() {
           },
           customPremiums: parsed.settings?.customPremiums ?? DEFAULT_SETTINGS.customPremiums,
           payInLieu: parsed.settings?.payInLieu ?? {},
+          bankPayout: parsed.settings?.bankPayout ?? {},
+          extraDeductions: parsed.settings?.extraDeductions ?? {},
+          showPayInLieu: parsed.settings?.showPayInLieu ?? true,
+          showBankPayout: parsed.settings?.showBankPayout ?? true,
+          employer: {
+            ...DEFAULT_SETTINGS.employer,
+            ...(parsed.settings?.employer ?? {}),
+          },
         },
         hydrated: true,
       };
@@ -159,6 +167,26 @@ export const actions = {
       ...s,
       settings: { ...s.settings, bankPayout: { ...s.settings.bankPayout, [periodStartISO]: amount } },
     }));
+  },
+  // Per-period one-off deductions
+  addExtraDeduction(periodStartISO: string, name: string, amount: number) {
+    setState((s) => {
+      const list = s.settings.extraDeductions?.[periodStartISO] ?? [];
+      const next = [...list, { id: `ed-${Date.now()}`, name: name || "Deduction", amount }];
+      return { ...s, settings: { ...s.settings, extraDeductions: { ...s.settings.extraDeductions, [periodStartISO]: next } } };
+    });
+  },
+  updateExtraDeduction(periodStartISO: string, id: string, patch: { name?: string; amount?: number }) {
+    setState((s) => {
+      const list = (s.settings.extraDeductions?.[periodStartISO] ?? []).map((d) => (d.id === id ? { ...d, ...patch } : d));
+      return { ...s, settings: { ...s.settings, extraDeductions: { ...s.settings.extraDeductions, [periodStartISO]: list } } };
+    });
+  },
+  removeExtraDeduction(periodStartISO: string, id: string) {
+    setState((s) => {
+      const list = (s.settings.extraDeductions?.[periodStartISO] ?? []).filter((d) => d.id !== id);
+      return { ...s, settings: { ...s.settings, extraDeductions: { ...s.settings.extraDeductions, [periodStartISO]: list } } };
+    });
   },
   addHolidayTemplate(t: HolidayTemplate) {
     setState((s) => ({ ...s, holidayTemplates: [...s.holidayTemplates, t] }));

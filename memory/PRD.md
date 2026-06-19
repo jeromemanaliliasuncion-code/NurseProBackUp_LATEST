@@ -1,19 +1,19 @@
-# NurseDuty Payroll Pro — PRD (v6)
+# NurseDuty Payroll Pro — PRD (v7)
 
 ## What changed this iteration
-1. **Swipe gestures on Pay screen** — swipe left/right in the period navigator to jump between pay periods (same gesture pattern as the calendar)
-2. **More recurrence options for Bills** — added Quarterly, Semi-annual, and Annual to the chip row (RecurrenceType enum updated)
-3. **Reorderable deductions** — each deduction row now has ↑/↓ chevrons on the left; `moveDeduction(id, delta)` store action
-4. **Compact dark-mode toggle** — replaced the full-width row with a small pill in the top-right of every Settings tab; frees up vertical space for the actual settings
+1. **Payday display in Pay screen** — added `paydayOffsetDays` to EmployerProfile (default 10). Pay screen now shows `Paid on <date>` in blue under the work-period label.
+2. **Per-period editable deductions** — new `extraDeductions: Record<periodStart, {id, name, amount}[]>` map. Pay screen's Deductions section has a "+ Add one-off deduction for this period" link; each appended row has editable name + amount + delete. Affects ONLY the active period; settings-level recurring deductions still apply to every period.
+3. **Settings → Profile** has a new editable "Payday Offset (days after period end)" field.
+4. **Holiday fixes from last iteration applied**:
+   - `keyboardShouldPersistTaps="handled"` on the main Settings ScrollView fixes the first-tap bug for editing names/chips
+   - Holidays now sort chronologically by resolved current-year date (not by insertion order)
+   - Fixed-rule holidays now show editable Month/Day NumericInputs inline; movable holidays (Easter-based, nth-weekday) still show as read-only formula
 
 ## Still pending (next iteration)
-- Edit-Lock / View-Only mode (calendar + settings)
+- Edit-Lock / View-Only mode
 - Multi-employer support
 - Multi-day reminders (date range, calendar bar)
-- Per-period editable deductions (same model as Pay In Lieu)
 - EDUC per-shift custom hours
 - Paid Meal Break ↔ Stat Paid Meal Break mutex
 - Grid layouts for settings/holidays/duty codes
 - Date-picker mini calendar for reminders
-- Pay-period schedule (work period vs payday) with payday display
-- Hour totals on Pay-period work day vs payday display

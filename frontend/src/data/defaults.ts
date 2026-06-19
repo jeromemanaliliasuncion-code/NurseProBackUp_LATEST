@@ -70,6 +70,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     employerName: "AHS",
     payFrequency: "biweekly",
     payPeriodStart: "2026-01-04",
+    paydayOffsetDays: 10,
     baseRate: 62.23,
     baseHours: 11.08,
   },
@@ -98,6 +99,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   ],
   payInLieu: {},
   bankPayout: {},
+  extraDeductions: {},
   showPayInLieu: true,
   showBankPayout: true,
 };

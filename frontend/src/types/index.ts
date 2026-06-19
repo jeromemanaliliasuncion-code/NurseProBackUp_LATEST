@@ -110,6 +110,8 @@ export interface EmployerProfile {
   employerName: string;
   payFrequency: "biweekly" | "weekly" | "monthly";
   payPeriodStart: string;
+  // Days after the work-period END date that paychecks land. 0 = same day, 10 = 10 days later.
+  paydayOffsetDays: number;
   baseRate: number;
   baseHours: number;
 }
@@ -124,6 +126,8 @@ export interface AppSettings {
   payInLieu: Record<string, number>;
   // Bank Payout Hours per pay-period (keyed by period start ISO date)
   bankPayout: Record<string, number>;
+  // Per-period extra one-off deductions (keyed by period start; value is a labelled amount list)
+  extraDeductions: Record<string, { id: string; name: string; amount: number }[]>;
   // UI toggles to show/hide special pay rows in Pay tab
   showPayInLieu: boolean;
   showBankPayout: boolean;
@@ -154,7 +158,8 @@ export interface PayBreakdown {
     charge: number;
   };
   payInLieu: number;
-  bankPayout: number;
+  bankPayoutHours: number;
+  bankPayout: number; // = bankPayoutHours × baseRate
   gross: number;
   customPremiums: { id: string; name: string; amount: number; color: string }[];
   deductions: { id: string; name: string; amount: number }[];
