@@ -2,6 +2,8 @@ import React, { useMemo, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { GestureDetector, Gesture } from "react-native-gesture-handler";
+import { runOnJS } from "react-native-reanimated";
 
 import { useTheme, spacing, radius } from "@/src/theme";
 import { useAppStore, actions } from "@/src/store/app-store";
@@ -35,6 +37,18 @@ export default function PayScreen() {
 
   const diffs = settings.differentials;
 
+  function changeOffset(delta: number) {
+    setOffset((o) => o + delta);
+  }
+  const swipe = Gesture.Pan()
+    .activeOffsetX([-30, 30])
+    .failOffsetY([-25, 25])
+    .onEnd((e) => {
+      "worklet";
+      if (e.translationX > 50) runOnJS(changeOffset)(-1);
+      else if (e.translationX < -50) runOnJS(changeOffset)(1);
+    });
+
   return (
     <View style={[styles.container, { backgroundColor: theme.bg, paddingTop: insets.top }]}>
       <View style={styles.header}>
@@ -43,7 +57,8 @@ export default function PayScreen() {
 
       <ProfileHeader />
 
-      <View style={styles.periodNav}>
+      <GestureDetector gesture={swipe}>
+        <View style={styles.periodNav}>
         <Pressable onPress={() => setOffset(offset - 1)} style={[styles.navBtn, { backgroundColor: theme.bgSecondary }]} testID="pay-prev">
           <Ionicons name="chevron-back" size={18} color={theme.text} />
         </Pressable>
@@ -62,6 +77,7 @@ export default function PayScreen() {
           <Ionicons name="chevron-forward" size={18} color={theme.text} />
         </Pressable>
       </View>
+      </GestureDetector>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
         <View style={[styles.heroCard, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
@@ -89,29 +105,49 @@ export default function PayScreen() {
         </Section>
 
         {/* Pay In Lieu — editable, above premiums */}
-        <View style={[styles.pilCard, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.pilLbl, { color: theme.textTertiary }]}>PAY IN LIEU · this period</Text>
-            <Text style={[styles.pilSub, { color: theme.textTertiary }]}>Variable extra salary — not fixed</Text>
+        {settings.showPayInLieu && (
+          <View style={[styles.pilCard, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.pilLbl, { color: theme.textTertiary }]}>PAY IN LIEU · this period</Text>
+              <Text style={[styles.pilSub, { color: theme.textTertiary }]}>Variable extra salary</Text>
+            </View>
+            <Text style={[styles.pilDollar, { color: theme.text }]}>$</Text>
+            <NumericInput
+              value={breakdown.payInLieu}
+              onChangeNumber={(n) => actions.setPayInLieu(startKey, n)}
+              style={[styles.pilInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]}
+              placeholder="0.00"
+              placeholderTextColor={theme.textTertiary}
+              testID="pay-in-lieu-input"
+            />
           </View>
-          <Text style={[styles.pilDollar, { color: theme.text }]}>$</Text>
-          <NumericInput
-            value={breakdown.payInLieu}
-            onChangeNumber={(n) => actions.setPayInLieu(startKey, n)}
-            style={[styles.pilInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]}
-            placeholder="0.00"
-            placeholderTextColor={theme.textTertiary}
-            testID="pay-in-lieu-input"
-          />
-        </View>
+        )}
+
+        {settings.showBankPayout && (
+          <View style={[styles.pilCard, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.pilLbl, { color: theme.textTertiary }]}>BANK PAYOUT · this period</Text>
+              <Text style={[styles.pilSub, { color: theme.textTertiary }]}>Variable banked hours payout</Text>
+            </View>
+            <Text style={[styles.pilDollar, { color: theme.text }]}>$</Text>
+            <NumericInput
+              value={breakdown.bankPayout}
+              onChangeNumber={(n) => actions.setBankPayout(startKey, n)}
+              style={[styles.pilInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]}
+              placeholder="0.00"
+              placeholderTextColor={theme.textTertiary}
+              testID="bank-payout-input"
+            />
+          </View>
+        )}
 
         <Section title="Premiums" theme={theme}>
-          <Row theme={theme} label={`${diffs.weekendFull.label} (Sat/Sun + Fri Night)`} right={formatCurrency(breakdown.earnings.weekend)} />
-          <Row theme={theme} label={diffs.weekendFridayEvening.label + " (Fri Day)"} right={formatCurrency(breakdown.earnings.weekendFriday)} />
-          <Row theme={theme} label={diffs.meal.label} right={formatCurrency(breakdown.earnings.meal)} />
-          <Row theme={theme} label={diffs.evening.label} right={formatCurrency(breakdown.earnings.evening)} />
-          <Row theme={theme} label={diffs.night.label} right={formatCurrency(breakdown.earnings.night)} />
-          <Row theme={theme} label={diffs.charge.label} right={formatCurrency(breakdown.earnings.charge)} />
+          <Row theme={theme} label={diffs.weekendFull.label} right={formatCurrency(breakdown.earnings.weekend)} sub={breakdown.earnings.weekend > 0 ? formatHours(breakdown.hours.weekendShifts * diffs.weekendFull.hours) : undefined} />
+          <Row theme={theme} label={diffs.weekendFridayEvening.label} right={formatCurrency(breakdown.earnings.weekendFriday)} sub={breakdown.earnings.weekendFriday > 0 ? formatHours(breakdown.earnings.weekendFriday / diffs.weekendFridayEvening.rate) : undefined} />
+          <Row theme={theme} label={diffs.meal.label} right={formatCurrency(breakdown.earnings.meal)} sub={breakdown.earnings.meal > 0 ? formatHours(breakdown.earnings.meal / settings.employer.baseRate) : undefined} />
+          <Row theme={theme} label={diffs.evening.label} right={formatCurrency(breakdown.earnings.evening)} sub={breakdown.earnings.evening > 0 ? formatHours(breakdown.earnings.evening / diffs.evening.rate) : undefined} />
+          <Row theme={theme} label={diffs.night.label} right={formatCurrency(breakdown.earnings.night)} sub={breakdown.earnings.night > 0 ? formatHours(breakdown.earnings.night / diffs.night.rate) : undefined} />
+          <Row theme={theme} label={diffs.charge.label} right={formatCurrency(breakdown.earnings.charge)} sub={breakdown.earnings.charge > 0 ? formatHours(breakdown.earnings.charge / diffs.charge.rate) : undefined} />
           {breakdown.customPremiums.map((cp) => (
             <Row key={cp.id} theme={theme} label={cp.name} right={formatCurrency(cp.amount)} highlight={cp.color} />
           ))}

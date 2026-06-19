@@ -8,6 +8,7 @@ import { useAppStore, actions } from "@/src/store/app-store";
 import { DutyCode } from "@/src/types";
 import { DUTY_COLORS, COLOR_PALETTE } from "@/src/data/defaults";
 import { NumericInput } from "@/src/components/NumericInput";
+import { AccountSection } from "@/src/components/AccountSection";
 import { resolveTemplate, describeRule } from "@/src/utils/holidays";
 
 export default function SettingsScreen() {
@@ -33,6 +34,7 @@ export default function SettingsScreen() {
           { k: "deduct", l: "Deductions" },
           { k: "duty", l: "Duty Codes" },
           { k: "holidays", l: "Holidays" },
+          { k: "account", l: "Account" },
         ].map((t) => {
           const active = section === t.k;
           return (
@@ -49,17 +51,16 @@ export default function SettingsScreen() {
       </ScrollView>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
-        {/* APPEARANCE always on top */}
-        <View style={[styles.card, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
-          <View style={styles.row}>
-            <Ionicons name={settings.theme === "dark" ? "moon" : "sunny"} size={18} color={theme.text} />
-            <Text style={[styles.rowLbl, { color: theme.text }]}>Dark Mode</Text>
-            <Switch
-              value={settings.theme === "dark"}
-              onValueChange={(v) => actions.setTheme(v ? "dark" : "light")}
-              testID="theme-toggle"
-            />
-          </View>
+        {/* APPEARANCE — compact one-liner */}
+        <View style={[styles.themeBar, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
+          <Pressable
+            onPress={() => actions.setTheme(settings.theme === "dark" ? "light" : "dark")}
+            style={styles.themeBarBtn}
+            testID="theme-toggle"
+          >
+            <Ionicons name={settings.theme === "dark" ? "moon" : "sunny"} size={14} color={theme.text} />
+            <Text style={[styles.themeBarText, { color: theme.text }]}>{settings.theme === "dark" ? "Dark" : "Light"}</Text>
+          </Pressable>
         </View>
 
         {section === "general" && (
@@ -71,6 +72,16 @@ export default function SettingsScreen() {
             <Field theme={theme} label="Province" value={settings.employer.province} onChange={(v) => actions.updateEmployer({ province: v })} testID="f-province" />
             <Field theme={theme} label="Employer" value={settings.employer.employerName} onChange={(v) => actions.updateEmployer({ employerName: v })} testID="f-employer" />
             <Field theme={theme} label="Pay Period Start (YYYY-MM-DD)" value={settings.employer.payPeriodStart} onChange={(v) => actions.updateEmployer({ payPeriodStart: v })} testID="f-pp-start" />
+
+            <Text style={[styles.groupLbl, { color: theme.textTertiary, marginTop: spacing.md }]}>PAY SCREEN OPTIONS</Text>
+            <View style={[styles.toggleRow2, { borderColor: theme.divider }]}>
+              <Text style={[styles.toggleLbl2, { color: theme.text }]}>Show Pay In Lieu row</Text>
+              <Switch value={settings.showPayInLieu} onValueChange={(v) => actions.updateUiToggle("showPayInLieu", v)} testID="toggle-pil" />
+            </View>
+            <View style={[styles.toggleRow2, { borderColor: theme.divider }]}>
+              <Text style={[styles.toggleLbl2, { color: theme.text }]}>Show Bank Payout row</Text>
+              <Switch value={settings.showBankPayout} onValueChange={(v) => actions.updateUiToggle("showBankPayout", v)} testID="toggle-bp" />
+            </View>
           </View>
         )}
 
@@ -176,8 +187,16 @@ export default function SettingsScreen() {
 
         {section === "deduct" && (
           <View style={[styles.card, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
-            {settings.deductions.map((d) => (
+            {settings.deductions.map((d, idx) => (
               <View key={d.id} style={[styles.dedRow, { borderColor: theme.divider }]} testID={`deduction-${d.id}`}>
+                <View style={{ gap: 2 }}>
+                  <Pressable onPress={() => actions.moveDeduction(d.id, -1)} disabled={idx === 0} hitSlop={6} testID={`deduction-up-${d.id}`}>
+                    <Ionicons name="chevron-up" size={14} color={idx === 0 ? theme.textTertiary : theme.text} />
+                  </Pressable>
+                  <Pressable onPress={() => actions.moveDeduction(d.id, 1)} disabled={idx === settings.deductions.length - 1} hitSlop={6} testID={`deduction-down-${d.id}`}>
+                    <Ionicons name="chevron-down" size={14} color={idx === settings.deductions.length - 1 ? theme.textTertiary : theme.text} />
+                  </Pressable>
+                </View>
                 <View style={{ flex: 1, gap: 4 }}>
                   <TextInput
                     value={d.name}
@@ -268,6 +287,10 @@ export default function SettingsScreen() {
 
         {section === "holidays" && (
           <HolidaysSection theme={theme} />
+        )}
+
+        {section === "account" && (
+          <AccountSection />
         )}
       </ScrollView>
 
@@ -429,6 +452,11 @@ const styles = StyleSheet.create({
   holDate: { fontSize: 12, paddingVertical: 0, marginTop: 2 },
   holTypeChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6 },
   holTypeText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800", letterSpacing: 0.5 },
+  toggleRow2: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  toggleLbl2: { fontSize: 14, color: "#fff" },
+  themeBar: { flexDirection: "row", justifyContent: "flex-end", paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, marginBottom: spacing.sm, alignSelf: "flex-end" },
+  themeBarBtn: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8, paddingVertical: 2 },
+  themeBarText: { fontSize: 12, fontWeight: "700" },
 });
 
 // ---------- New Duty Modal ----------

@@ -97,6 +97,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
     { id: "cp-preceptor", name: "Preceptor", hours: 12.25, rate: 2.0, autoApply: false, color: "#00ACC1" },
   ],
   payInLieu: {},
+  bankPayout: {},
+  showPayInLieu: true,
+  showBankPayout: true,
 };
 
 export const REMINDER_COLORS = [

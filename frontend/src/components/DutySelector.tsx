@@ -3,7 +3,9 @@ import { Modal, View, Text, StyleSheet, Pressable, ScrollView } from "react-nati
 import { Ionicons } from "@expo/vector-icons";
 
 import { useTheme, spacing, radius } from "@/src/theme";
-import { AutoPremiumKey, CalendarEntry, CustomPremium, Differential, DutyCode } from "@/src/types";
+import { AutoPremiumKey, CalendarEntry, CustomPremium, Differential, DutyCode, HolidayTemplate } from "@/src/types";
+import { fromISO, isFriday } from "@/src/utils/dates";
+import { findHolidayInTemplates } from "@/src/utils/holidays";
 
 interface Props {
   visible: boolean;
@@ -11,6 +13,7 @@ interface Props {
   dutyCodes: DutyCode[];
   customPremiums: CustomPremium[];
   differentials: Differential;
+  holidayTemplates: HolidayTemplate[];
   currentEntry?: CalendarEntry;
   onSelect: (codeId: string, extras: string[], disabledAutos: AutoPremiumKey[]) => void;
   onClear: () => void;
@@ -27,7 +30,7 @@ const AUTO_DEFS: { key: AutoPremiumKey; flag: keyof DutyCode; label: (d: Differe
 ];
 
 export function DutySelector({
-  visible, date, dutyCodes, customPremiums, differentials, currentEntry, onSelect, onClear, onClose,
+  visible, date, dutyCodes, customPremiums, differentials, holidayTemplates, currentEntry, onSelect, onClear, onClose,
 }: Props) {
   const theme = useTheme();
   const [pickedId, setPickedId] = useState<string | undefined>(currentEntry?.dutyCodeId);
@@ -44,6 +47,11 @@ export function DutySelector({
 
   const pickedDuty = useMemo(() => dutyCodes.find((c) => c.id === pickedId), [dutyCodes, pickedId]);
   const manualPremiums = customPremiums.filter((p) => !p.autoApply);
+
+  // Determine what actually applies on THIS date
+  const dateObj = date ? fromISO(date) : null;
+  const holiday = dateObj ? findHolidayInTemplates(dateObj, holidayTemplates) : undefined;
+  const isWeekendish = dateObj ? (dateObj.getDay() === 0 || dateObj.getDay() === 6 || (isFriday(dateObj))) : false;
 
   function toggleExtra(id: string) {
     setExtras((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -105,8 +113,11 @@ export function DutySelector({
                 </Text>
                 <View style={styles.autoCol}>
                   {AUTO_DEFS.map((def) => {
-                    const willApply = !!pickedDuty[def.flag];
-                    if (!willApply) return null;
+                    const enabledOnDuty = !!pickedDuty[def.flag];
+                    if (!enabledOnDuty) return null;
+                    // Hide if not actually applicable to THIS date
+                    if (def.key === "weekend" && !isWeekendish) return null;
+                    if (def.key === "stat" && (!holiday || holiday.type !== "regular")) return null;
                     const off = disabled.includes(def.key);
                     return (
                       <Pressable
@@ -122,8 +133,29 @@ export function DutySelector({
                       </Pressable>
                     );
                   })}
-                  {!AUTO_DEFS.some((d) => !!pickedDuty[d.flag]) && (
-                    <Text style={[styles.muted, { color: theme.textTertiary }]}>No auto premiums for this duty.</Text>
+                  {/* Dedicated Super Stat row — only show if today is super stat */}
+                  {holiday && holiday.type === "super" && pickedDuty.applyStat && (
+                    <Pressable
+                      onPress={() => toggleAuto("stat")}
+                      style={[styles.autoRow, { borderColor: theme.error, backgroundColor: theme.error + "20", opacity: disabled.includes("stat") ? 0.5 : 1 }]}
+                      testID="auto-toggle-superstat"
+                    >
+                      <Ionicons name={disabled.includes("stat") ? "close-circle" : "star"} size={18} color={theme.error} />
+                      <Text style={[styles.autoLbl, { color: theme.error, fontWeight: "800", textDecorationLine: disabled.includes("stat") ? "line-through" : "none" }]}>
+                        Super Stat Pay · {holiday.name}
+                      </Text>
+                    </Pressable>
+                  )}
+                  {/* If no auto rows visible, give context */}
+                  {!AUTO_DEFS.some((d) => {
+                    if (!pickedDuty[d.flag]) return false;
+                    if (d.key === "weekend" && !isWeekendish) return false;
+                    if (d.key === "stat" && (!holiday || holiday.type !== "regular")) return false;
+                    return true;
+                  }) && !(holiday && holiday.type === "super" && pickedDuty.applyStat) && (
+                    <Text style={[styles.muted, { color: theme.textTertiary }]}>
+                      No auto premiums apply on this date for this duty.
+                    </Text>
                   )}
                 </View>
               </>

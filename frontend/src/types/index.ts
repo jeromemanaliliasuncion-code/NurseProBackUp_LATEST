@@ -1,6 +1,6 @@
 // Core domain types for NurseDuty Payroll Pro
 
-export type RecurrenceType = "once" | "daily" | "weekly" | "biweekly" | "monthly";
+export type RecurrenceType = "once" | "daily" | "weekly" | "biweekly" | "monthly" | "quarterly" | "semiannual" | "annual";
 
 export type AutoPremiumKey = "meal" | "evening" | "night" | "charge" | "weekend" | "stat";
 
@@ -122,6 +122,11 @@ export interface AppSettings {
   customPremiums: CustomPremium[];
   // Pay In Lieu per pay-period (keyed by period start ISO date)
   payInLieu: Record<string, number>;
+  // Bank Payout Hours per pay-period (keyed by period start ISO date)
+  bankPayout: Record<string, number>;
+  // UI toggles to show/hide special pay rows in Pay tab
+  showPayInLieu: boolean;
+  showBankPayout: boolean;
 }
 
 export interface PayBreakdown {
@@ -149,6 +154,7 @@ export interface PayBreakdown {
     charge: number;
   };
   payInLieu: number;
+  bankPayout: number;
   gross: number;
   customPremiums: { id: string; name: string; amount: number; color: string }[];
   deductions: { id: string; name: string; amount: number }[];

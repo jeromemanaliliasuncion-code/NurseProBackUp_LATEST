@@ -184,9 +184,9 @@ export function calculatePay(
     .filter((c) => c.amount > 0);
   const customTotal = customPremiums.reduce((s, c) => s + c.amount, 0);
 
-  // Pay In Lieu — editable extra salary tied to this pay period (start date)
-  const periodKey = startISO; // caller passes period start
+  const periodKey = startISO;
   const payInLieu = settings.payInLieu?.[periodKey] ?? 0;
+  const bankPayout = settings.bankPayout?.[periodKey] ?? 0;
 
   const gross =
     earnings.regular +
@@ -201,7 +201,8 @@ export function calculatePay(
     earnings.night +
     earnings.charge +
     customTotal +
-    payInLieu;
+    payInLieu +
+    bankPayout;
 
   // Deductions
   const dedRows = deductions
@@ -218,6 +219,7 @@ export function calculatePay(
     hours,
     earnings,
     payInLieu,
+    bankPayout,
     gross,
     customPremiums,
     deductions: dedRows,

@@ -2,7 +2,11 @@
 // instead of storing one row per year.
 
 import { Holiday, HolidayTemplate, HolidayRule } from "@/src/types";
-import { pad, toISODate } from "@/src/utils/dates";
+
+function pad(n: number): string { return n < 10 ? `0${n}` : `${n}`; }
+function toISO(d: Date): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
 
 // Meeus/Jones/Butcher Gregorian Easter algorithm
 function easterDate(year: number): Date {
@@ -69,7 +73,7 @@ export function expandTemplatesForYear(templates: HolidayTemplate[], year: numbe
     rows.push({
       id: `${t.id}-${year}`,
       name: t.name,
-      date: toISODate(d),
+      date: toISO(d),
       type: t.type,
       province: "FED",
     });
@@ -83,7 +87,7 @@ export function findHolidayInTemplates(date: Date, templates: HolidayTemplate[])
   const target = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   for (const t of templates) {
     const d = resolveTemplate(t, date.getFullYear());
-    if (d && toISODate(d) === target) return t;
+    if (d && toISO(d) === target) return t;
   }
   return undefined;
 }

@@ -154,6 +154,12 @@ export const actions = {
       settings: { ...s.settings, payInLieu: { ...s.settings.payInLieu, [periodStartISO]: amount } },
     }));
   },
+  setBankPayout(periodStartISO: string, amount: number) {
+    setState((s) => ({
+      ...s,
+      settings: { ...s.settings, bankPayout: { ...s.settings.bankPayout, [periodStartISO]: amount } },
+    }));
+  },
   addHolidayTemplate(t: HolidayTemplate) {
     setState((s) => ({ ...s, holidayTemplates: [...s.holidayTemplates, t] }));
   },
@@ -188,6 +194,9 @@ export const actions = {
   updateEmployer(patch: Partial<AppSettings["employer"]>) {
     setState((s) => ({ ...s, settings: { ...s.settings, employer: { ...s.settings.employer, ...patch } } }));
   },
+  updateUiToggle(key: "showPayInLieu" | "showBankPayout", value: boolean) {
+    setState((s) => ({ ...s, settings: { ...s.settings, [key]: value } }));
+  },
   updateDifferentials(patch: Partial<AppSettings["differentials"]>) {
     setState((s) => ({ ...s, settings: { ...s.settings, differentials: { ...s.settings.differentials, ...patch } } }));
   },
@@ -205,6 +214,17 @@ export const actions = {
   },
   removeDeduction(id: string) {
     setState((s) => ({ ...s, settings: { ...s.settings, deductions: s.settings.deductions.filter((d) => d.id !== id) } }));
+  },
+  moveDeduction(id: string, delta: number) {
+    setState((s) => {
+      const arr = [...s.settings.deductions];
+      const idx = arr.findIndex((d) => d.id === id);
+      const target = idx + delta;
+      if (idx < 0 || target < 0 || target >= arr.length) return s;
+      const [item] = arr.splice(idx, 1);
+      arr.splice(target, 0, item);
+      return { ...s, settings: { ...s.settings, deductions: arr } };
+    });
   },
   // Custom premiums (e.g. Preceptor)
   addCustomPremium(p: AppSettings["customPremiums"][number]) {

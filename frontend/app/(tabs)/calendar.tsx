@@ -238,6 +238,7 @@ export default function CalendarScreen() {
         dutyCodes={dutyCodes}
         customPremiums={customPremiums}
         differentials={differentials}
+        holidayTemplates={holidays}
         currentEntry={activeDate ? entries.find((e) => e.date === activeDate) : undefined}
         onSelect={(id, extras, disabled) => {
           if (activeDate) actions.setEntry(activeDate, id, extras, disabled);

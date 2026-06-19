@@ -14,6 +14,9 @@ const REC: { v: RecurrenceType; l: string }[] = [
   { v: "weekly", l: "Weekly" },
   { v: "biweekly", l: "Biweekly" },
   { v: "monthly", l: "Monthly" },
+  { v: "quarterly", l: "Quarterly" },
+  { v: "semiannual", l: "Semi-annual" },
+  { v: "annual", l: "Annual" },
 ];
 
 export default function BillsScreen() {
