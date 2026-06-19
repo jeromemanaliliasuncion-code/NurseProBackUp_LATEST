@@ -1,47 +1,39 @@
-# NurseDuty Payroll Pro — PRD (v3 Memory)
+# NurseDuty Payroll Pro — PRD (v4)
 
-## Tabs
-Bills | Pay | Calendar (center) | Reminders | Settings
+## What changed this iteration
+**Holiday template engine (the big one)**
+- Replaced the static year-by-year list with 10 **rule-based templates** that resolve for any year:
+  - Fixed dates: New Year, Canada Day, Truth & Reconciliation, Remembrance, Christmas, Boxing Day
+  - Nth weekday: Labour Day (1st Mon Sep), Thanksgiving (2nd Mon Oct)
+  - Monday-on-or-before: Victoria Day (Mon ≤ May 24)
+  - Easter offset: Good Friday (Easter − 2 days, using Meeus/Jones/Butcher algorithm)
+- Each template editable: rename, toggle Stat ↔ Super Stat, delete; "Add recurring holiday" creates fixed month/day templates
+- The Holidays settings tab now shows ONE row per holiday with rule description + resolved current-year date (no more 2025/2026/2027 duplicates)
+- Payroll engine uses `findHoliday(date, templates)` which resolves on-the-fly per year → super-stat detection now works correctly for user-added holidays
 
-## Iteration 3 Changes
-**Navigation & Calendar**
-- Swipe left/right to change months (react-native-gesture-handler PanGesture)
-- Today marker: current date cell has blue border + tinted background + blue number
-- Holiday name (truncated to 8 chars) shown as small colored text beside the date number — red for Super Stat, orange for regular Stat
-- Profile strip ("Nurse · RN · Hospital · Unit 1") shown under header on Calendar AND Pay
-- Today button in Pay screen jumps to current pay period (offset=0)
+**Bug fixes**
+- Modal first-tap issue (color picker / recurrence / paid toggle): added `keyboardShouldPersistTaps="handled"` to ScrollViews in ReminderAddModal, BillEditor, NewDutyModal — single tap now registers immediately
+- Bill save twice: same root cause, fixed
+- Lenient date parsing in reminders: "2026-07-5" now auto-normalizes to "2026-07-05"
+- Decimal rounding: new `round2(n)` uses `Number.EPSILON` correction; all currency/hours formatting goes through it
+- Premium label simplification: "Weekend Fri Night/Sat/Sun" and "Weekend Fri Day" (no more long redundant phrasing)
 
-**Duty Plotting**
-- DutySelector: empty filler slots removed — only real duty codes shown
-- Below the grid, all auto-applied premiums for the picked duty are listed as toggle rows
-- User can tap any auto premium to disable it for THAT specific shift (`disabledAutos` stored per CalendarEntry)
-- Custom manual premiums (e.g. Preceptor) shown below as chips, tap to enable
-- Save button confirms the selection (was implicit before)
-
-**Pay**
-- Today button between prev/next nav
-- "Pay In Lieu" editable row above premiums — saves per-period to `settings.payInLieu[periodStart]`, included in Gross
-- "Sat/Sun + Fri Night" included in main Weekend Premium label; Friday Day shown separately
-- All premium row labels come from editable Differential.label fields
-
-**Settings tabs**
-- Tab pill bug fixed: chips now `height: 36, minWidth: 80, borderRadius: 10` (rounded rect, not pill) with `flexShrink: 0` — all rows now uniform
-- Tabs row: Profile, Rates, Premiums, Deductions, Duty Codes, **Holidays** (new)
-- Premiums tab: each premium has editable Label (for other professions), Hours, Rate; Custom Premiums section unchanged
-- Duty Codes: horizontal color palette beneath each duty row — color editable any time (was only at creation)
-- Holidays section: list all holidays with editable name/date, tap chip to toggle Stat ↔ Super Stat; Add new holiday inline
-
-**Bills**
-- Paid/unpaid toggle (circle checkbox + line-through name when paid)
-- Recurrence chips (One-time / Weekly / Biweekly / Monthly)
-- Auto-sort: unpaid first by due day, then paid items at bottom
-
-**Holidays defaults**
-- Switched preload from Alberta-only to **Canadian Federal** holidays (2025-2027 incl. Truth & Reconciliation, Canada Day, Christmas as Super Stat, New Year as Super Stat). All editable per collective agreement.
-
-**Decimal input fix (kept from previous)**
-- All numeric fields use NumericInput component (e.g. base rate 62.23 works correctly)
-
-## Pending (next session)
-- Notes tab (multi-note, search, pin, 10k char body)
-- Email+Password login + manual Backup/Restore (playbook ready)
+## Pending (next iteration)
+- Edit Lock / View-Only mode for calendar + settings
+- Multi-employer support (parallel schedules + payroll)
+- Multi-day reminders (date range, continuous bar on calendar)
+- Per-pay-period editable deductions (similar to Pay In Lieu)
+- Bank Payout Hours editable row
+- Settings toggles to show/hide Pay In Lieu and Bank Payout
+- Pay-period schedule (work period vs. payday)
+- EDUC per-shift custom hours
+- DutySelector: only show qualifying premium toggles (hide weekend on weekday, hide stat on non-holiday) + Super Stat dedicated toggle
+- Paid Meal Break ↔ Stat Paid Meal Break mutex
+- Hour totals under each premium row
+- Grid layouts for settings categories + holidays + duty codes
+- Reorderable deductions
+- Custom recurring frequencies (Quarterly, Semi-Annual, Annual, Custom Interval)
+- Swipe gestures on Pay and Settings
+- Smaller dark mode toggle
+- Date-picker mini calendar for reminders
+- Account UI + cloud Backup/Restore (backend already done)

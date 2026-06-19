@@ -47,12 +47,22 @@ export function ReminderAddModal({ visible, defaultDate, existing, onSave, onClo
 
   function handleSave() {
     if (!title.trim()) return;
+    // Lenient date parse — accept YYYY-M-D or YYYY-MM-D etc.
+    const m = date.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    let normalizedDate = date.trim();
+    if (m) {
+      const yyyy = m[1];
+      const mm = m[2].padStart(2, "0");
+      const dd = m[3].padStart(2, "0");
+      normalizedDate = `${yyyy}-${mm}-${dd}`;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(normalizedDate)) return;
     onSave({
       id: existing?.id ?? `r-${Date.now()}`,
       title: title.trim(),
       color,
       recurrence,
-      date,
+      date: normalizedDate,
       pinned: existing?.pinned ?? false,
       createdAt: existing?.createdAt ?? new Date().toISOString(),
     });
@@ -71,7 +81,7 @@ export function ReminderAddModal({ visible, defaultDate, existing, onSave, onClo
               </Pressable>
             </View>
 
-            <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+            <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               <Text style={[styles.label, { color: theme.textTertiary }]}>Title</Text>
               <TextInput
                 value={title}

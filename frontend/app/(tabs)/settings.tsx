@@ -8,6 +8,7 @@ import { useAppStore, actions } from "@/src/store/app-store";
 import { DutyCode } from "@/src/types";
 import { DUTY_COLORS, COLOR_PALETTE } from "@/src/data/defaults";
 import { NumericInput } from "@/src/components/NumericInput";
+import { resolveTemplate, describeRule } from "@/src/utils/holidays";
 
 export default function SettingsScreen() {
   const theme = useTheme();
@@ -15,7 +16,7 @@ export default function SettingsScreen() {
   const settings = useAppStore((s) => s.settings);
   const dutyCodes = useAppStore((s) => s.dutyCodes);
 
-  const [section, setSection] = useState<"general" | "rates" | "diff" | "deduct" | "duty" | "holidays">("general");
+  const [section, setSection] = useState<"general" | "rates" | "diff" | "deduct" | "duty" | "holidays" | "account">("general");
   const [newDutyOpen, setNewDutyOpen] = useState(false);
 
   return (
@@ -321,50 +322,61 @@ function NameField({ theme, label, value, onChange }: { theme: ReturnType<typeof
 }
 
 function HolidaysSection({ theme }: { theme: ReturnType<typeof useTheme> }) {
-  const holidays = useAppStore((s) => s.holidays);
+  const templates = useAppStore((s) => s.holidayTemplates);
   const [newName, setNewName] = useState("");
-  const [newDate, setNewDate] = useState("");
+  const [newMonth, setNewMonth] = useState("1");
+  const [newDay, setNewDay] = useState("1");
+  const year = new Date().getFullYear();
 
   function addNew() {
-    const date = newDate.trim();
-    if (!newName.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
-    actions.addHoliday({ id: `h-${Date.now()}`, name: newName.trim(), date, type: "regular", province: "FED" });
-    setNewName(""); setNewDate("");
+    const m = Math.min(12, Math.max(1, parseInt(newMonth, 10) || 1));
+    const d = Math.min(31, Math.max(1, parseInt(newDay, 10) || 1));
+    if (!newName.trim()) return;
+    actions.addHolidayTemplate({
+      id: `ht-${Date.now()}`,
+      name: newName.trim(),
+      type: "regular",
+      rule: { kind: "fixed", month: m, day: d },
+    });
+    setNewName(""); setNewMonth("1"); setNewDay("1");
   }
 
   return (
     <View style={[styles.card, { backgroundColor: theme.bgSecondary, borderColor: theme.border }]}>
       <Text style={[styles.helpText, { color: theme.textTertiary, marginBottom: 8 }]}>
-        Canadian Federal holidays preloaded. Mark each as Stat or Super Stat per your collective agreement.
+        Canadian Federal holidays preloaded as recurring templates — they auto-apply to every year. Mark each as Stat or Super Stat per your collective agreement.
       </Text>
-      {holidays
-        .slice()
-        .sort((a, b) => a.date.localeCompare(b.date))
-        .map((h) => (
-          <View key={h.id} style={[styles.holRow, { borderColor: theme.divider }]} testID={`hol-${h.id}`}>
+      {templates.map((t) => {
+        const resolved = resolveTemplate(t, year);
+        return (
+          <View key={t.id} style={[styles.holRow, { borderColor: theme.divider }]} testID={`hol-${t.id}`}>
             <View style={{ flex: 1 }}>
-              <TextInput value={h.name} onChangeText={(v) => actions.updateHoliday(h.id, { name: v })} style={[styles.dedNameInput, { color: theme.text }]} testID={`hol-name-${h.id}`} />
-              <TextInput value={h.date} onChangeText={(v) => actions.updateHoliday(h.id, { date: v })} style={[styles.holDate, { color: theme.textTertiary }]} testID={`hol-date-${h.id}`} placeholder="YYYY-MM-DD" placeholderTextColor={theme.textTertiary} />
+              <TextInput value={t.name} onChangeText={(v) => actions.updateHolidayTemplate(t.id, { name: v })} style={[styles.dedNameInput, { color: theme.text }]} testID={`hol-name-${t.id}`} />
+              <Text style={[styles.holDate, { color: theme.textTertiary }]}>
+                {describeRule(t.rule)}{resolved ? ` · ${resolved.toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" })}` : ""}
+              </Text>
             </View>
             <Pressable
-              onPress={() => actions.updateHoliday(h.id, { type: h.type === "super" ? "regular" : "super" })}
-              style={[styles.holTypeChip, { backgroundColor: h.type === "super" ? theme.error : theme.warning }]}
-              testID={`hol-type-${h.id}`}
+              onPress={() => actions.updateHolidayTemplate(t.id, { type: t.type === "super" ? "regular" : "super" })}
+              style={[styles.holTypeChip, { backgroundColor: t.type === "super" ? theme.error : theme.warning }]}
+              testID={`hol-type-${t.id}`}
             >
-              <Text style={styles.holTypeText}>{h.type === "super" ? "SUPER" : "STAT"}</Text>
+              <Text style={styles.holTypeText}>{t.type === "super" ? "SUPER" : "STAT"}</Text>
             </Pressable>
-            <Pressable onPress={() => actions.removeHoliday(h.id)} hitSlop={8} testID={`hol-delete-${h.id}`}>
+            <Pressable onPress={() => actions.removeHolidayTemplate(t.id)} hitSlop={8} testID={`hol-delete-${t.id}`}>
               <Ionicons name="close-circle" size={20} color={theme.textTertiary} />
             </Pressable>
           </View>
-        ))}
+        );
+      })}
       <View style={[styles.holRow, { borderColor: theme.divider }]}>
         <TextInput value={newName} onChangeText={setNewName} placeholder="New holiday name" placeholderTextColor={theme.textTertiary} style={[styles.fieldInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border, flex: 1 }]} testID="hol-new-name" />
-        <TextInput value={newDate} onChangeText={setNewDate} placeholder="YYYY-MM-DD" placeholderTextColor={theme.textTertiary} style={[styles.fieldInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border, width: 130 }]} testID="hol-new-date" />
+        <TextInput value={newMonth} onChangeText={setNewMonth} placeholder="MM" placeholderTextColor={theme.textTertiary} keyboardType="number-pad" style={[styles.fieldInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border, width: 56, textAlign: "center" }]} testID="hol-new-month" />
+        <TextInput value={newDay} onChangeText={setNewDay} placeholder="DD" placeholderTextColor={theme.textTertiary} keyboardType="number-pad" style={[styles.fieldInput, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border, width: 56, textAlign: "center" }]} testID="hol-new-day" />
       </View>
       <Pressable onPress={addNew} style={[styles.addRowBtn, { borderColor: theme.borderStrong }]} testID="hol-add">
         <Ionicons name="add" size={18} color={theme.text} />
-        <Text style={[styles.addRowText, { color: theme.text }]}>Add holiday</Text>
+        <Text style={[styles.addRowText, { color: theme.text }]}>Add recurring holiday (annual)</Text>
       </Pressable>
     </View>
   );
@@ -478,7 +490,7 @@ function NewDutyModal({ visible, onClose }: { visible: boolean; onClose: () => v
                 <Ionicons name="close" size={22} color={theme.textSecondary} />
               </Pressable>
             </View>
-            <ScrollView contentContainerStyle={ndStyles.body}>
+            <ScrollView contentContainerStyle={ndStyles.body} keyboardShouldPersistTaps="handled">
               <NLbl t={theme}>Code (short, e.g. ORI)</NLbl>
               <TextInput value={code} onChangeText={setCode} autoCapitalize="characters" maxLength={5} style={[ndStyles.input, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]} testID="new-duty-code" />
 

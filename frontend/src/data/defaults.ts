@@ -1,4 +1,8 @@
-import { DutyCode, Holiday, AppSettings } from "@/src/types";
+import {
+  DutyCode,
+  HolidayTemplate,
+  AppSettings,
+} from "@/src/types";
 
 export const DUTY_COLORS = {
   night: "#E5342B",
@@ -40,35 +44,19 @@ export const DEFAULT_DUTY_CODES: DutyCode[] = [
   { id: "EDUC", code: "EDUC", label: "Education", color: DUTY_COLORS.educ, textColor: "#FFFFFF", hours: 8, isPaid: true, multiplier: 1, shiftType: "day", isLPN: false, applyMeal: false, applyEvening: false, applyNight: false, applyCharge: false, applyWeekend: false, applyStat: false },
 ];
 
-// Canadian Federal statutory holidays (preloaded). Users can customize per
-// collective agreement via Settings → Holidays.
-export const DEFAULT_HOLIDAYS: Holiday[] = [
-  // 2025
-  { id: "h-2025-01-01", name: "New Year's Day", date: "2025-01-01", type: "super", province: "FED" },
-  { id: "h-2025-04-18", name: "Good Friday", date: "2025-04-18", type: "regular", province: "FED" },
-  { id: "h-2025-05-19", name: "Victoria Day", date: "2025-05-19", type: "regular", province: "FED" },
-  { id: "h-2025-07-01", name: "Canada Day", date: "2025-07-01", type: "regular", province: "FED" },
-  { id: "h-2025-09-01", name: "Labour Day", date: "2025-09-01", type: "regular", province: "FED" },
-  { id: "h-2025-09-30", name: "Truth & Reconciliation", date: "2025-09-30", type: "regular", province: "FED" },
-  { id: "h-2025-10-13", name: "Thanksgiving", date: "2025-10-13", type: "regular", province: "FED" },
-  { id: "h-2025-11-11", name: "Remembrance Day", date: "2025-11-11", type: "regular", province: "FED" },
-  { id: "h-2025-12-25", name: "Christmas Day", date: "2025-12-25", type: "super", province: "FED" },
-  { id: "h-2025-12-26", name: "Boxing Day", date: "2025-12-26", type: "regular", province: "FED" },
-  // 2026
-  { id: "h-2026-01-01", name: "New Year's Day", date: "2026-01-01", type: "super", province: "FED" },
-  { id: "h-2026-04-03", name: "Good Friday", date: "2026-04-03", type: "regular", province: "FED" },
-  { id: "h-2026-05-18", name: "Victoria Day", date: "2026-05-18", type: "regular", province: "FED" },
-  { id: "h-2026-07-01", name: "Canada Day", date: "2026-07-01", type: "regular", province: "FED" },
-  { id: "h-2026-09-07", name: "Labour Day", date: "2026-09-07", type: "regular", province: "FED" },
-  { id: "h-2026-09-30", name: "Truth & Reconciliation", date: "2026-09-30", type: "regular", province: "FED" },
-  { id: "h-2026-10-12", name: "Thanksgiving", date: "2026-10-12", type: "regular", province: "FED" },
-  { id: "h-2026-11-11", name: "Remembrance Day", date: "2026-11-11", type: "regular", province: "FED" },
-  { id: "h-2026-12-25", name: "Christmas Day", date: "2026-12-25", type: "super", province: "FED" },
-  { id: "h-2026-12-26", name: "Boxing Day", date: "2026-12-26", type: "regular", province: "FED" },
-  // 2027
-  { id: "h-2027-01-01", name: "New Year's Day", date: "2027-01-01", type: "super", province: "FED" },
-  { id: "h-2027-04-02", name: "Good Friday", date: "2027-04-02", type: "regular", province: "FED" },
-  { id: "h-2027-07-01", name: "Canada Day", date: "2027-07-01", type: "regular", province: "FED" },
+// Canadian Federal holidays as RULE-BASED TEMPLATES that resolve for any year.
+// User can mark each as Stat or Super Stat per collective agreement.
+export const DEFAULT_HOLIDAY_TEMPLATES: HolidayTemplate[] = [
+  { id: "ht-newyear", name: "New Year's Day", type: "super", rule: { kind: "fixed", month: 1, day: 1 } },
+  { id: "ht-goodfri", name: "Good Friday", type: "regular", rule: { kind: "easterOffset", days: -2 } },
+  { id: "ht-victoria", name: "Victoria Day", type: "regular", rule: { kind: "mondayOnOrBefore", month: 5, day: 24 } },
+  { id: "ht-canadaday", name: "Canada Day", type: "regular", rule: { kind: "fixed", month: 7, day: 1 } },
+  { id: "ht-labour", name: "Labour Day", type: "regular", rule: { kind: "nthWeekday", month: 9, weekday: 1, n: 1 } },
+  { id: "ht-truth", name: "Truth & Reconciliation", type: "regular", rule: { kind: "fixed", month: 9, day: 30 } },
+  { id: "ht-thanks", name: "Thanksgiving", type: "regular", rule: { kind: "nthWeekday", month: 10, weekday: 1, n: 2 } },
+  { id: "ht-remember", name: "Remembrance Day", type: "regular", rule: { kind: "fixed", month: 11, day: 11 } },
+  { id: "ht-xmas", name: "Christmas Day", type: "super", rule: { kind: "fixed", month: 12, day: 25 } },
+  { id: "ht-boxing", name: "Boxing Day", type: "regular", rule: { kind: "fixed", month: 12, day: 26 } },
 ];
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -86,12 +74,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
     baseHours: 11.08,
   },
   differentials: {
-    meal: { label: "Meal Premium", hours: 1.17, useBaseRate: true },
-    evening: { label: "Evening Premium", hours: 4.25, rate: 2.75 },
-    night: { label: "Night Premium", hours: 12.25, rate: 5.0 },
-    charge: { label: "Charge Premium", hours: 12.25, rate: 3.5 },
-    weekendFridayEvening: { label: "Weekend Premium (Fri)", hours: 4.25, rate: 3.25 },
-    weekendFull: { label: "Weekend Premium (Sat/Sun)", hours: 12.25, rate: 3.25 },
+    meal: { label: "Meal", hours: 1.17, useBaseRate: true },
+    evening: { label: "Evening", hours: 4.25, rate: 2.75 },
+    night: { label: "Night", hours: 12.25, rate: 5.0 },
+    charge: { label: "Charge", hours: 12.25, rate: 3.5 },
+    weekendFridayEvening: { label: "Weekend Fri Day", hours: 4.25, rate: 3.25 },
+    weekendFull: { label: "Weekend Fri Night/Sat/Sun", hours: 12.25, rate: 3.25 },
     statMultiplier: 1.5,
     superStatMultiplier: 2.5,
   },

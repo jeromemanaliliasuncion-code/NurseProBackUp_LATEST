@@ -60,7 +60,7 @@ export default function CalendarScreen() {
   const dutyCodes = useAppStore((s) => s.dutyCodes);
   const entries = useAppStore((s) => s.entries);
   const reminders = useAppStore((s) => s.reminders);
-  const holidays = useAppStore((s) => s.holidays);
+  const holidays = useAppStore((s) => s.holidayTemplates);
   const customPremiums = useAppStore((s) => s.settings.customPremiums);
   const differentials = useAppStore((s) => s.settings.differentials);
 

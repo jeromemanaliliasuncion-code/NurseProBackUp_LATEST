@@ -8,12 +8,12 @@ import {
   Bill,
   CalendarEntry,
   DutyCode,
-  Holiday,
+  HolidayTemplate,
   Reminder,
 } from "@/src/types";
 import {
   DEFAULT_DUTY_CODES,
-  DEFAULT_HOLIDAYS,
+  DEFAULT_HOLIDAY_TEMPLATES,
   DEFAULT_SETTINGS,
 } from "@/src/data/defaults";
 
@@ -23,7 +23,7 @@ export interface AppState {
   hydrated: boolean;
   settings: AppSettings;
   dutyCodes: DutyCode[];
-  holidays: Holiday[];
+  holidayTemplates: HolidayTemplate[];
   entries: CalendarEntry[];
   reminders: Reminder[];
   bills: Bill[];
@@ -33,7 +33,7 @@ const initial: AppState = {
   hydrated: false,
   settings: DEFAULT_SETTINGS,
   dutyCodes: DEFAULT_DUTY_CODES,
-  holidays: DEFAULT_HOLIDAYS,
+  holidayTemplates: DEFAULT_HOLIDAY_TEMPLATES,
   entries: [],
   reminders: [],
   bills: [],
@@ -53,7 +53,7 @@ function setState(updater: (s: AppState) => AppState) {
   void storage.setItem(STORAGE_KEY, JSON.stringify({
     settings: state.settings,
     dutyCodes: state.dutyCodes,
-    holidays: state.holidays,
+    holidayTemplates: state.holidayTemplates,
     entries: state.entries,
     reminders: state.reminders,
     bills: state.bills,
@@ -69,7 +69,7 @@ export async function hydrateStore() {
         ...state,
         ...parsed,
         dutyCodes: parsed.dutyCodes?.length ? parsed.dutyCodes : DEFAULT_DUTY_CODES,
-        holidays: parsed.holidays?.length ? parsed.holidays : DEFAULT_HOLIDAYS,
+        holidayTemplates: parsed.holidayTemplates?.length ? parsed.holidayTemplates : DEFAULT_HOLIDAY_TEMPLATES,
         bills: (parsed.bills ?? []).map((b: any) => ({ paid: false, recurrence: b.recurrence ?? "monthly", ...b })),
         settings: {
           ...DEFAULT_SETTINGS,
@@ -154,14 +154,14 @@ export const actions = {
       settings: { ...s.settings, payInLieu: { ...s.settings.payInLieu, [periodStartISO]: amount } },
     }));
   },
-  addHoliday(h: Holiday) {
-    setState((s) => ({ ...s, holidays: [...s.holidays, h] }));
+  addHolidayTemplate(t: HolidayTemplate) {
+    setState((s) => ({ ...s, holidayTemplates: [...s.holidayTemplates, t] }));
   },
-  updateHoliday(id: string, patch: Partial<Holiday>) {
-    setState((s) => ({ ...s, holidays: s.holidays.map((h) => (h.id === id ? { ...h, ...patch } : h)) }));
+  updateHolidayTemplate(id: string, patch: Partial<HolidayTemplate>) {
+    setState((s) => ({ ...s, holidayTemplates: s.holidayTemplates.map((h) => (h.id === id ? { ...h, ...patch } : h)) }));
   },
-  removeHoliday(id: string) {
-    setState((s) => ({ ...s, holidays: s.holidays.filter((h) => h.id !== id) }));
+  removeHolidayTemplate(id: string) {
+    setState((s) => ({ ...s, holidayTemplates: s.holidayTemplates.filter((h) => h.id !== id) }));
   },
   clearEntry(date: string) {
     setState((s) => ({ ...s, entries: s.entries.filter((e) => e.date !== date) }));
@@ -241,5 +241,21 @@ export const actions = {
   },
   resetAll() {
     setState(() => ({ ...initial, hydrated: true }));
+  },
+  // Used by Backup/Restore — serialize and merge full state
+  getSnapshot(): Omit<AppState, "hydrated"> {
+    const { hydrated: _h, ...rest } = state;
+    return rest;
+  },
+  applySnapshot(snap: Partial<Omit<AppState, "hydrated">>) {
+    setState((s) => ({
+      ...s,
+      settings: { ...DEFAULT_SETTINGS, ...s.settings, ...(snap.settings ?? {}) },
+      dutyCodes: snap.dutyCodes?.length ? snap.dutyCodes : s.dutyCodes,
+      holidayTemplates: snap.holidayTemplates?.length ? snap.holidayTemplates : s.holidayTemplates,
+      entries: snap.entries ?? s.entries,
+      reminders: snap.reminders ?? s.reminders,
+      bills: snap.bills ?? s.bills,
+    }));
   },
 };

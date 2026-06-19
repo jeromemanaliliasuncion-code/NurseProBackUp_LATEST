@@ -31,6 +31,19 @@ export interface Holiday {
   province: string; // "AB", "FED", "BC" etc
 }
 
+export type HolidayRule =
+  | { kind: "fixed"; month: number; day: number }
+  | { kind: "nthWeekday"; month: number; weekday: number; n: number }
+  | { kind: "mondayOnOrBefore"; month: number; day: number }
+  | { kind: "easterOffset"; days: number };
+
+export interface HolidayTemplate {
+  id: string;
+  name: string;
+  type: "regular" | "super";
+  rule: HolidayRule;
+}
+
 export interface CalendarEntry {
   date: string;
   dutyCodeId: string;

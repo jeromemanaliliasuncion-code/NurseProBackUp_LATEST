@@ -16,7 +16,7 @@ export default function PayScreen() {
   const settings = useAppStore((s) => s.settings);
   const dutyCodes = useAppStore((s) => s.dutyCodes);
   const entries = useAppStore((s) => s.entries);
-  const holidays = useAppStore((s) => s.holidays);
+  const holidays = useAppStore((s) => s.holidayTemplates);
 
   const [offset, setOffset] = useState(0);
 

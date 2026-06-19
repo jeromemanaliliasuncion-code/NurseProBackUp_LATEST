@@ -3,7 +3,7 @@ import {
   AppSettings,
   CalendarEntry,
   DutyCode,
-  Holiday,
+  HolidayTemplate,
   PayBreakdown,
 } from "@/src/types";
 import { findHoliday, fromISO, isFriday, addDays, rangeISO } from "@/src/utils/dates";
@@ -24,7 +24,7 @@ export function calculatePay(
   endISO: string,
   entries: CalendarEntry[],
   codes: DutyCode[],
-  holidays: Holiday[],
+  holidayTemplates: HolidayTemplate[],
   settings: AppSettings,
 ): PayBreakdown {
   const { employer, differentials, deductions } = settings;
@@ -72,8 +72,8 @@ export function calculatePay(
 
     const date = fromISO(iso);
     const nextDate = addDays(date, 1);
-    const todayHoliday = findHoliday(date, holidays);
-    const nextHoliday = findHoliday(nextDate, holidays);
+    const todayHoliday = findHoliday(date, holidayTemplates);
+    const nextHoliday = findHoliday(nextDate, holidayTemplates);
 
     // Determine stat hours split for night shifts:
     // Scenario A: shift starts ON stat day (e.g., 1900 Dec 25 → 0715 Dec 26)
@@ -226,10 +226,16 @@ export function calculatePay(
   };
 }
 
+export function round2(n: number): number {
+  // Avoid floating-point quirks like 100.055 → 100.05 by nudging the
+  // mantissa using EPSILON before rounding.
+  return Math.round((n + Number.EPSILON) * 100) / 100;
+}
+
 export function formatCurrency(n: number): string {
-  return `$${n.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `$${round2(n).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function formatHours(n: number): string {
-  return `${n.toFixed(2)} h`;
+  return `${round2(n).toFixed(2)} h`;
 }

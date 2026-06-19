@@ -1,5 +1,6 @@
 // Date helpers — pay periods, weekends, holiday detection
-import { Holiday } from "@/src/types";
+import { HolidayTemplate } from "@/src/types";
+import { resolveTemplate } from "@/src/utils/holidays";
 
 export function pad(n: number): string {
   return n < 10 ? `0${n}` : `${n}`;
@@ -33,9 +34,13 @@ export function isFriday(date: Date): boolean {
   return date.getDay() === 5;
 }
 
-export function findHoliday(date: Date, holidays: Holiday[]): Holiday | undefined {
-  const iso = toISODate(date);
-  return holidays.find((h) => h.date === iso);
+export function findHoliday(date: Date, templates: HolidayTemplate[]): HolidayTemplate | undefined {
+  const target = toISODate(date);
+  for (const t of templates) {
+    const d = resolveTemplate(t, date.getFullYear());
+    if (d && toISODate(d) === target) return t;
+  }
+  return undefined;
 }
 
 // Get pay period containing a date based on start anchor + biweekly cadence

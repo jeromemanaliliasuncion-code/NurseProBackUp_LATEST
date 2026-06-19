@@ -161,7 +161,7 @@ function BillEditor({ visible, bill, onSave, onClose }: { visible: boolean; bill
               </Pressable>
             </View>
 
-            <ScrollView contentContainerStyle={bsStyles.body}>
+            <ScrollView contentContainerStyle={bsStyles.body} keyboardShouldPersistTaps="handled">
               <Lbl t={theme}>Bill name</Lbl>
               <TextInput value={name} onChangeText={setName} placeholder="e.g. Rent" placeholderTextColor={theme.textTertiary} style={[bsStyles.input, { color: theme.text, backgroundColor: theme.bgTertiary, borderColor: theme.border }]} testID="bill-name-input" autoFocus />
 
